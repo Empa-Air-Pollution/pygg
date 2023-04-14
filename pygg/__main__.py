@@ -1,0 +1,105 @@
+"""Few utility."""
+import argparse
+import os
+from pathlib import Path
+
+from pygg.inputs.meteo import read_meteopgt
+from pygg.outputs.wind import available_wind_fields
+from pygg.utils import Model
+
+
+def main():
+    # task argument for defining what to do
+    parser = argparse.ArgumentParser(
+        description=(
+            "Utility for pygg module. \nCall pygg.run to do the preporcessing, see"
+            " 'python -m pygg.run -h ' for more information ."
+        )
+    )
+    parser.add_argument(
+        "task",
+        type=str,
+        help="Task to do.",
+        choices=["n_weathers", "help", "squeue"],
+    )
+
+    # add argument for specifying run directory
+    parser.add_argument(
+        "-d",
+        "--run-dir",
+        type=str,
+        help="Path to run directory.",
+        default=".",
+    )
+
+    # parse
+    args = parser.parse_args()
+
+    # if n_weathers print out the number of weather situations availabe
+    if args.task == "n_weathers":
+        directory = Path(args.run_dir)
+        meteopgt_file = directory / "meteopgt.all"
+
+        if not meteopgt_file.is_file():
+            print("No meteopgt file found. You are not in a pygg run directory.")
+            return
+        meteopgt = read_meteopgt(meteopgt_file)
+        print(f"Number of weather situations: {len(meteopgt)}")
+        # Check for the genreated wind fields
+        wind_fields_gramm = available_wind_fields(directory, Model.GRAMM)
+        print(f"Simulated with gramm        : {len(wind_fields_gramm)}")
+        wind_fields_gral = available_wind_fields(directory, Model.GRAL)
+        print(f"Simulated with gral         : {len(wind_fields_gral)}")
+    elif args.task == "help":
+        parser.print_help()
+    elif args.task == "squeue":
+        # Get all the jobs in the queue of the current user
+        import subprocess
+
+        # get the user name
+        user = os.environ["USER"]
+
+        # call squeue
+        squeue = subprocess.Popen(["squeue", "-u", user], stdout=subprocess.PIPE)
+
+        # get the output
+        output = squeue.communicate()[0]
+
+        # decode the output
+        output = output.decode("utf-8")
+
+        # split the output into lines
+        output = output.split("\n")
+
+        # print the output
+        gral_jobs = []
+        gramm_jobs = []
+        for line in output:
+            # check if the line is running GRAMM or GRAL
+            if "GRAMM" in line:
+                gramm_jobs.append(line)
+            elif "GRAL" in line:
+                gral_jobs.append(line)
+
+        def print_jobs(jobs, name):
+            if len(jobs) > 10:
+                print(len(jobs), name, "jobs running")
+            elif len(jobs) > 0:
+                print(name, "jobs running:")
+                # add the header
+                print(output[0])
+                for job in jobs:
+                    print(job)
+            else:
+                print("No", name, "jobs running")
+
+        print_jobs(gramm_jobs, "GRAMM")
+        print_jobs(gral_jobs, "GRAL")
+
+    else:
+        print("Unknown task.")
+        parser.print_help()
+
+
+if __name__ == "__main__":
+    main()
