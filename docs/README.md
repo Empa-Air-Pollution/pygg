@@ -1,8 +1,6 @@
-# Documentation for gramm-gral-python-package
-
-
-## GRAMM-GRAL models
+# GRAMM-GRAL model documentation
 A pdf of the documentation of each model can be found in this directory.
+Further information can be found on the official website
 
-GRAL official website https://gral.tugraz.at/
+https://gral.tugraz.at/
 
