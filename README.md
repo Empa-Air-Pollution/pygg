@@ -1,36 +1,34 @@
 # GRAMM-GRAL Python package
 
-Python package for pre- and post- processing of GRAMM-GRAL model.
+Python package for GRAMM-GRAL including pre-processing, running and post-processing
 
 The current name is pygg, but this might change in the future.
 
-## Running  
+## Running 
 
-Running gral-gramm requires many steps.
+Running GRAMM-GRAL requires the following steps:
 
-* preprocessing the inputs 
+* preprocessing the inputs
 * running GRAMM 
 * preprocessing GRAL emissions (using emiproc)
 * running GRAL 
 
-### Selected weather situations  
-Choose only a subset of weather siutations of interest. This can be specified in the 
-config.yaml.
+### Running selected weather situations  
+Choose  a subset of weather situations of interest. This can be specified in the config.yaml.
 
-### All weather situations
+### Running all weather situations of a catalogue
 
-The two models need to run on all the different weather situations. 
-Hopefully this is possible to run everything by running  pygg using the same config.yaml repeatedly. 
-The script will check which input data was already generated. Then it will check which GRAMM situations are already simulated and prepare the ones that are not, and launch them.
+This is done by running  pygg using the same config.yaml repeatedly. The script checks which input data was already generated and which GRAMM situations were already simulated, and then prepares the ones that are not, and launches them.
 One simply has to figure out how many are left to simulate and continue to lauch the script to simulate the remaining ones.
-Same applies for the gral simulations. They can be started only after the gram simulations have finished. pygg will also start the simulations that are missing in the same way. 
+
+The same applies to the GRAL simulations: They can be started only after the GRAMM simulations have finished. pygg will start the simulations that are missing in the same way. 
 
 ### Only running GRAL 
 
-If you want to run different GRAL scenarios, you can specify teh run_dir being the old gramm simulation and specify the gral_run_dir for your new simulation. Make sure you don't overwrite GRAMM files from the old simulation.
+If you want to run different GRAL scenarios, you can point the run_dir to the same GRAMM simulation used for a previous GRAL-run but change the gral_run_dir to your new simulation. Make sure you don't overwrite GRAMM or GRAL files from the old simulation.
 
 
-## Installation
+## Installing the pgyy package
 
 Run the following command in the root directory of the repository:
 
@@ -38,19 +36,18 @@ Run the following command in the root directory of the repository:
 pip install -e .
 ```
 
-### Dotnet on daint
+### Dotnet on Piz Daint
 
-We have a version of dotnet on daint, maintained by ??? someone at Empa: 
+To run the model on a Linux system, a dotnet framework needs to be installed.
+We have a version of dotnet on Piz Daint at CSCS (/apps/empa/dotnet), which was installed by CSCS technical staff upon request by Empa: 
 
-```/apps/empa/dotnet```
+On daint we don't have access to the dotnet SDK required to compile the models, so we need to build them on our personal laptops and then copy them to daint.
 
-We don't have acces to the dotnet SDK which is required to compile the models, so we need to build them on our personal laptops before and then copy them to daint. 
-
-### GRAMM 
+### Installing GRAMM
 
 1. Install the dotnet SDK on your laptop https://dotnet.microsoft.com/en-us/download. Make sure you install the same version as available on daint.
 2. Clone or download a version from https://github.com/GralDispersionModel/GRAMM
-3. Open the 'src' folder in VS code
+3. Open the 'src' folder in Visual Studio code
 4. Run the build task *self contained exe linux*
     - (Ctrl + Shift + B) and then select the task
     - The tasks are defined in the .vscode/tasks.json file
@@ -59,40 +56,38 @@ We don't have acces to the dotnet SDK which is required to compile the models, s
     - you can adapt the following command `scp -r path_from_your_computer/bin/Release/net6.0/linux-x64 daint:path_on_daint`
 
 
-### GRAL
+### Installing GRAL
 
-This is the same as GRAMM but the code is hosted on another repository.
+Proceed in the same as for GRAMM. Note that the code is hosted on another repository.
 
 ## Limitations
 
 ### Not implemented features from GRAL 
 
-The following things are not supported in pygg.
+The following features are not supported in pygg.
 
 * tunnels 
-* transient mode (only steady-state is supported)
-* surface rougness for each cell (see file RoughnessLengthsGral.dat )
+* transient mode (only steady-state simulations are supported)
+* separate surface rougness for each cell (see file RoughnessLengthsGral.dat )
 * vegetation (file Vegetation.dat and file VegetationDepoFactor.txt)
 
-* emissions specific to a weather situation, currenlty only supports same inventory for all GRAL runs.
+* emissions specific to a weather situation, currently only supports same inventory for all GRAL runs.
 
 * specificities for PM simulations (this needs to be jointly implemented with emiproc gral module)
 
 
 ### Bridges in GRAL 
 
-Currently bridges cannot be modeled with GRAL as we cannot model buildings 
-having holes in them. This is a problem for bridges, as they have holes and 
-the air can flow under the bridge.
+The impact of bridges on the flow cannot be properly modeled with GRAL as buildings cannot have wholes.
+It is thus not possible to simulate the air flow under a brigde.
+Currently one has to mannually remove bridges from the dataset to avoid these bridges looking like buildings blocking the flow.
 
 If one day it should be possible, the file creation for buildings must be
 adapted to accound for the small heights.
-Currently one has to mannually remove the bridges from the dataset.
 
 
-
-### Meteo 
-For GRAL there exists multiple ways for providing meteo data.
+### Meteorology
+For running GRAL there exist multiple ways of providing meteo data.
 
 In this project we choose to use only the meteogpt.dat file.
 
