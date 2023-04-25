@@ -2,8 +2,6 @@
 
 Python package for GRAMM-GRAL including pre-processing, running and post-processing
 
-The current name is pygg, but this might change in the future.
-
 ## Running 
 
 Running GRAMM-GRAL requires the following steps:
@@ -12,6 +10,32 @@ Running GRAMM-GRAL requires the following steps:
 * running GRAMM 
 * preprocessing GRAL emissions (using emiproc)
 * running GRAL 
+
+### config.yaml
+
+This file can be used to run the preprocessing and to launch GRAMM and GRAL models.
+An commented example of this file is found in the examples directory. 
+
+To use this file the command `pygg.run` can be used: 
+
+```bash 
+python -m pygg.run /path/to/config.yaml
+```
+
+
+### Preprocessing 
+Various inputs are required for running GRAMM and GRAL. 
+Everything but the emission can be defined in the config.yaml file and is all automatically handled.
+
+The source of the raw data is 
+
+Topography: ASTER 
+Landuse: CORINE 
+Buildings heigts: (currently) a TIF file 
+
+
+For the emissions, emiproc should be used.
+An example script of how to generate the emissions is found on the [emiproc repository](https://github.com/C2SM-RCM/emiproc/blob/master/scripts/zh_2_gral.py) . 
 
 ### Running selected weather situations  
 Choose  a subset of weather situations of interest. This can be specified in the config.yaml.
@@ -28,7 +52,7 @@ The same applies to the GRAL simulations: They can be started only after the GRA
 If you want to run different GRAL scenarios, you can point the run_dir to the same GRAMM simulation used for a previous GRAL-run but change the gral_run_dir to your new simulation. Make sure you don't overwrite GRAMM or GRAL files from the old simulation.
 
 
-## Installing the pgyy package
+## Installing the pygg package
 
 Run the following command in the root directory of the repository:
 
@@ -59,6 +83,25 @@ On daint we don't have access to the dotnet SDK required to compile the models, 
 ### Installing GRAL
 
 Proceed in the same as for GRAMM. Note that the code is hosted on another repository.
+
+## Postprocessing 
+
+
+### Visualizing the inputs and outputs of the model
+
+pygg provides functions to load and plot the data files used and produced by GRAMM/GRAL.
+Various examples notebook are found in the example directory under the names visualize_***.ipynb 
+
+### Extracting catalogues
+
+Catalogues of winds and concentarations can be extracted using the function `pygg.outputs.catalogue.generate_catalogue`.
+Examples for different types of catalogues are found in the examples directory.
+
+### Match2obs catalogue
+
+Once catalogues are extracted, the simulated catalogues can be matched to the observations. 
+Example for this is found in the notebook `examples/match2obs.ipynb`
+
 
 ## Limitations
 
