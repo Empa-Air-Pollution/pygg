@@ -104,6 +104,31 @@ Once catalogues are extracted, the simulated catalogues can be matched to the ob
 Example for this is found in the notebook `examples/match2obs.ipynb`
 
 
+### data for match2obs
+
+From this new version, we decided to only use the data files produced by carbosense network.
+
+Stewart has a script to generate the data:
+
+* wind (speed and direction)
+* concentrations
+* irradiation
+* temperature 
+
+Few comments on the data 
+
+Dates are in UTC and one hour is the average of it till the next
+
+Standard deviation are given as deviation over the hourly means
+
+Uncertainty on the concentration can be estimated to 1 ppm, but as some sensor currently have a 5 ppm, we should use a 2 ppm uncertainty.
+
+Low cost sensors are not included because 
+
+Rogenstrasse is probably bad for the wind and alos other street ground level measurments.
+
+data will be put on the scratch drive of steward as a zip scratch/503/stweart
+
 ## Limitations
 
 ### Not implemented features from GRAL 
