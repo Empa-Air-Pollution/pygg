@@ -64,7 +64,7 @@ pip install -e .
 
 To run the model on a Linux system, a dotnet framework needs to be installed.
 We have a version of dotnet on Piz Daint at CSCS (/apps/empa/dotnet), which was installed by CSCS technical staff upon request by Empa: 
-Contact: Eduardo
+Contact: Edoardo Baldi
 
 On daint we don't have access to the dotnet SDK required to compile the models, so we need to build them on our personal laptops and then copy them to daint.
 
