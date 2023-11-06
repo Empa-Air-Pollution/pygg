@@ -1,0 +1,10 @@
+*.pyc
+tests/output_files/GRAMMin.dat
+tests/output_files/IIN.dat
+tests/output_files/meteopgt.all
+tests/output_files/building_heights.txt
+tests/output_files/test.cpg
+tests/output_files/test.dbf
+tests/output_files/test.prj
+tests/output_files/test.shp
+tests/output_files/test.shx
