@@ -30,6 +30,7 @@ class WeatherSituation:
 # Dictionary with all the possible classes
 # This could also be done as a dataframe
 # See the recommendation document for more information
+# https://github.com/GralDispersionModel/GRALRecommendations
 PasquillGiffordClasses = {
     "A": WeatherSituation(
         1,
@@ -60,18 +61,21 @@ PasquillGiffordClasses = {
         name="Stable",
         windmin=2.0,
         windmax=3.0,
+        solarmax=20,
         daytime=DayTime.NIGHT,
     ),
     "F": WeatherSituation(
         6,
         name="Very Stable",
         windmax=3.0,
+        solarmax=20,
         daytime=DayTime.NIGHT,
     ),
     "G": WeatherSituation(
         7,
         name="Extremely Stable",
         windmax=2.0,
+        solarmax=20,
         daytime=DayTime.NIGHT,
     ),
 }
@@ -171,6 +175,8 @@ def write_meteopgt_file(
 def read_meteopgt(file: Path) -> pd.DataFrame:
     """Read the meteopgt file.
 
+    Also adds the solar min and max for each situation.
+
     Args:
         file: Path to the meteopgt file.
 
@@ -208,6 +214,16 @@ def read_meteopgt(file: Path) -> pd.DataFrame:
     # Then it is rotated somehow for another reason I ignore 
     df['wind_direction'] = (270 - df['wind_direction'] )* np.pi / 180
 
+    # Add solar min solar max
+    # Create an empty column in the df 
+    df['solarmin'] = np.nan
+    df['solarmax'] = np.nan
+    df['stability_letter'] = np.nan
+    for key, pg_class in PasquillGiffordClasses.items():
+        df.loc[df['stability'] == pg_class.grammid, 'solarmin'] = pg_class.solarmin
+        df.loc[df['stability'] == pg_class.grammid, 'solarmax'] = pg_class.solarmax
+        df.loc[df['stability'] == pg_class.grammid, 'stability_letter'] = key
+    
     return df
 
 

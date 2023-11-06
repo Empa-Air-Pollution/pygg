@@ -17,6 +17,15 @@ def read_stations_csv(filepath: PathLike, return_LV95: bool = True) -> pd.DataFr
         df_sites["x"] = location_lv95.x
         df_sites["y"] = location_lv95.y
 
+    raise DeprecationWarning("This function is deprecated, use Carbosense data now.")
+    df_sites['x_wind'] = df_sites['x'] + df_sites['dx']
+    df_sites['y_wind'] = df_sites['y'] + df_sites['dy']
+    df_sites['z_wind'] = df_sites['inlet'] + df_sites['dz']
+
+    df_sites['x_conc'] = df_sites['x'] 
+    df_sites['y_conc'] = df_sites['y']
+    df_sites['z_conc'] = df_sites['inlet']
+
 
     return df_sites
 
