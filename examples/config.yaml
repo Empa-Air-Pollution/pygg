@@ -1,4 +1,4 @@
-# Input file for gram gral model
+# Input file for gramm gral model
 
 # Directory where the simulation is run
 run_dir: /scratch/snx3000/lconstan/gramm_gral2 
@@ -16,9 +16,9 @@ gral_dll: /scratch/snx3000/lconstan/gral/GRAL.dll
 # parameters for running on daint
 daint:
   account: em05
-  #runtime: "10:00:00"
-  runtime: "00:30:00"
-  partition: debug
+  runtime: "10:00:00"
+  #runtime: "00:30:00"
+  partition: normal
 
 # Run parameters
 run:
@@ -26,7 +26,7 @@ run:
   #model: GRAMM
   model: GRAL
   # Weather situations to run, if commented, pygg will decided which ones to start
-  # Note: GRAMM is starting at 1 :'( 
+  # Note: Wheather situations start at 1 not 0 :'( 
   # weather_situations: [1,2, 7, 1120]
   # Number of sbatch jobs to run simultaneoulsy (0 if you want to just prepare)
   max_jobs: 3
@@ -34,7 +34,7 @@ run:
 # The parameters that should be regenerated if they are already present
 force_recreate: [
   #gramm_dir_simu, # Directory where the GRAMM simulations are run (only on the specified weather situations)
-  gral_dir_simu, # Directory where the GRAL simulations are run (only on the specified weather situations)
+  #gral_dir_simu, # Directory where the GRAL simulations are run (only on the specified weather situations)
   #gramm_grid,
   #gral_grid,
   #landuse,

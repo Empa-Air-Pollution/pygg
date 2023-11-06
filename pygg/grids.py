@@ -81,6 +81,22 @@ class BasicGrid:
 
         self.logger = logging.getLogger(f"pygg.grids.{self.__class__.__name__}")
 
+    def __repr__(self) -> str:
+        return textwrap.dedent(
+            f"""\
+            {self.__class__.__name__}:
+                - x: {self.xmin} - {self.xmax} [m]
+                - y: {self.ymin} - {self.ymax} [m]
+                - dx: {self.dx} [m]
+                - dy: {self.dy} [m]
+                - nx: {self.nx}
+                - ny: {self.ny}
+                - crs: {self.crs}
+            """
+        )
+
+
+
     @property
     def latitude(self) -> float:
         """Latitude of the grid."""

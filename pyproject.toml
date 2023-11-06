@@ -17,6 +17,12 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
 ]
+dependencies = [
+    "numpy",
+    "xarray",
+    "pandas",
+]
+
 
 [project.urls]
 "Homepage" = "https://gitlab.empa.ch/abt503/atmospheric-modelling/gramm-gral-python-package"
