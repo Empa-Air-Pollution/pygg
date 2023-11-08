@@ -48,6 +48,9 @@ class GrammRunFiles(RunFiles):
     landuse: Path = field(init=False)
     ggeom: Path = field(init=False)
 
+    # An external directory where to store all the wind file
+    wind_dir: Path | None = None
+
     def __post_init__(self):
         super().__post_init__()
         self.grid_geb = self.run_dir / "GRAMM.geb"
@@ -104,14 +107,17 @@ class GrammRunFiles(RunFiles):
         for weather_situation_id in weather_situations:
             # The wind file is in the directory where the simulation started and has name of the situation
             logger.debug(f"{weather_situation_id=}, {dir_situation_ids=}")
-            corresponding_dir_index = (
-                np.searchsorted(dir_situation_ids, weather_situation_id, side="right")
-                - 1
-            )
-            dir_to_search = dir_situation_ids[corresponding_dir_index]
-            logger.debug(f"{corresponding_dir_index=}, {dir_to_search=}")
             wnd_file_name = f"{weather_situation_id:05d}.wnd"
-            wind_file = Path(self.dir_simu(dir_to_search), wnd_file_name)
+            if self.wind_dir is None:
+                corresponding_dir_index = (
+                    np.searchsorted(dir_situation_ids, weather_situation_id, side="right")
+                    - 1
+                )
+                dir_to_search = dir_situation_ids[corresponding_dir_index]
+                logger.debug(f"{corresponding_dir_index=}, {dir_to_search=}")
+                wind_file = Path(self.dir_simu(dir_to_search), wnd_file_name)
+            else:
+                wind_file = Path(self.wind_dir, wnd_file_name)
             if not wind_file.is_file():
                 raise ValueError(
                     f"Wind file {wind_file} does not exist. "
@@ -119,6 +125,7 @@ class GrammRunFiles(RunFiles):
                 )
             # Create the symlink
             (dest_dir / wnd_file_name).symlink_to(wind_file)
+            logger.debug(f"Created symlink {dest_dir / wnd_file_name} -> {wind_file}")
 
 
 def decide_weather_situations(
@@ -250,7 +257,7 @@ def prepare_daint_runscripts(
             header += f"#SBATCH --account={daint_parameters.account}\n"
             header += f"#SBATCH --job-name={dir_simu.stem} \n"
             header += f"#SBATCH --time={daint_parameters.runtime} \n"
-            header += "#SBATCH --nodes=1\n"
+            header += f"#SBATCH --nodes={daint_parameters.nodes}\n"
             header += "#SBATCH --ntasks-per-core=2\n"
             header += "#SBATCH --ntasks-per-node=1\n"
             header += "#SBATCH --cpus-per-task=72\n"

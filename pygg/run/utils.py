@@ -25,6 +25,7 @@ class DaintParameters:
     account: str = "em05"
     partition: str = "normal"
     runtime: str  = "00:30:00"
+    nodes: int = 1
 
 
 

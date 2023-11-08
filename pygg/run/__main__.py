@@ -26,6 +26,7 @@ from pygg.run.prepare_files import (
     prepare_landuse,
     prepare_ggeom,
     prepare_gral_topofile,
+    prepare_gral_receptors,
 )
 from pygg.inputs.meteo import write_meteopgt_file
 from pygg.inputs.iin import write_iindat_file
@@ -99,8 +100,19 @@ def main():
     logger.debug(f"Created {run_config_file=}")
 
     # Get the run files
-    gramm_runfiles = GrammRunFiles(run_dir=run_dir)
-    gral_runfiles = GralRunFiles(run_dir=gral_run_dir)
+    gramm_kwargs = {}
+    gral_kwargs = {}
+    if 'wind_dir' in config:
+        gramm_kwargs['wind_dir'] = config['wind_dir']
+        gral_kwargs['wind_dir'] = config['wind_dir']
+    gramm_runfiles = GrammRunFiles(run_dir=run_dir, **gramm_kwargs)
+    if 'gff_dir' in config:
+        gral_kwargs['gff_dir'] = config['gff_dir']
+    if 'geometries_file' in config:
+        gral_kwargs['geometries_file'] = config['geometries_file']
+    
+
+    gral_runfiles = GralRunFiles(run_dir=gral_run_dir, **gral_kwargs)
 
     # Daint config
     daint_params = DaintParameters(**config["daint"])
@@ -126,14 +138,19 @@ def main():
         gramm_runfiles=gramm_runfiles,
         gramm_grid=gramm_grid,
         force_recreate="landuse" in config["force_recreate"],
-        **config["landuse"],
+        **(config["landuse"] if 'landuse' in config else {}),
     )
 
     # Prepare the ggeom file
-    ggeom_kwargs = config["topography"].copy()
-    ggeom_kwargs.pop("aster_dir")
+    if 'topography' not in config:
+        ggeom_kwargs = {}
+        aster_dir = None
+    else:
+        ggeom_kwargs = config["topography"].copy()
+        ggeom_kwargs.pop("aster_dir")
+        aster_dir = config["topography"]["aster_dir"]
     prepare_ggeom(
-        aster_dir=config["topography"]["aster_dir"],
+        aster_dir=aster_dir,
         gramm_runfiles=gramm_runfiles,
         gramm_grid=gramm_grid,
         force_recreate="gramm_grid" in config["force_recreate"]
@@ -150,15 +167,34 @@ def main():
         logger.info("Meteopgt file already exists")
 
     # Write the in file
-    write_iindat_file(
-        path=gramm_runfiles.run_dir,
-        latitude=gramm_grid.latitude,
-        **config["gramm_in"],
-    )
+    if "gramm_in" not in config:
+        # Check that we don't run the gramm model 
+        if "run" in config and "model" in config["run"] and config["run"]["model"] == "GRAMM":
+            raise ValueError(
+                "GRAMM input file not specified in config file."
+                " Please specify 'gramm_in:' in the config file."
+            )
+        
+        logger.info(
+            "GRAMM input file not specified in config file."
+            " Not writing the file."
+        )
+
+    else:
+        write_iindat_file(
+            path=gramm_runfiles.run_dir,
+            latitude=gramm_grid.latitude,
+            **config["gramm_in"],
+        )
 
     # Prepare the executables
     if "gramm_dll" not in config:
-        raise KeyError("GRAMM executable ('gramm_dll') not specified in config file.")
+        if "run" in config and "model" in config["run"] and config["run"]["model"] == "GRAMM":
+            raise KeyError("GRAMM executable ('gramm_dll') not specified in config file.")
+        logger.info(
+            "GRAMM executable ('gramm_dll') not specified in config file."
+            " Not preparing the executable."
+        )
     elif config["gramm_dll"] is None or not Path(config["gramm_dll"]).is_file():
         raise FileNotFoundError(f"GRAMM executable not found: {config['gramm_dll']=}")
     else:
@@ -239,6 +275,12 @@ def main():
             filepath=gral_runfiles.buildings,
             mode="w",
         )
+    
+    # Receptors
+    if 'receptors' in config: 
+        if 'receptors' in config['force_recreate'] or not gral_runfiles.receptors.is_file():
+            logger.info(f"Preparing the receptor files.")
+            prepare_gral_receptors(config['receptors'], gral_runfiles.receptors, gral_grid=gral_grid)
 
     # prepare GRAL executable
     if "gral_dll" not in config:
@@ -250,15 +292,17 @@ def main():
             # delete the existing link
             gral_runfiles.dll.unlink()
         gral_runfiles.dll.symlink_to(config["gral_dll"])
+        logger.debug(f"Created {gral_runfiles.dll=}")
 
     # Make gral topography
-    prepare_gral_topofile(
-        aster_dir=config["topography"]["aster_dir"],
-        gral_runfiles=gral_runfiles,
-        gral_grid=gral_grid,
-        force_recreate="gramm_grid" in config["force_recreate"]
-        or "topography" in config["force_recreate"],
-    )
+    if not gral_runfiles.topofile.is_file() or "topography" in config["force_recreate"]:
+        prepare_gral_topofile(
+            aster_dir=config["topography"]["aster_dir"],
+            gral_runfiles=gral_runfiles,
+            gral_grid=gral_grid,
+            force_recreate="gral_grid" in config["force_recreate"]
+            or "topography" in config["force_recreate"],
+        )
 
     gral_parameters = GralSimulationParameters(
         **(
@@ -271,6 +315,7 @@ def main():
     start_gral = start_jobs and (
         config["run"]["model"] == "GRAL" if "model" in config["run"] else False
     )
+    logger.debug(f"{start_gral=}")
 
     # Find all the folders
     dirs_simu_gral = pygg.run.gral.prepare_daint_runscripts(
@@ -281,6 +326,7 @@ def main():
         daint_parameters=daint_params,
         parameters=gral_parameters,
         gramm_files=gramm_runfiles,
+        gral_files=gral_runfiles,
         overwrite="gral_dir_simu" in config["force_recreate"],
         start_jobs=start_gral,
         max_jobs=max_jobs,

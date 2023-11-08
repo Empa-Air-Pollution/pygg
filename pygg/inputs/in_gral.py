@@ -113,6 +113,7 @@ def write_indat_file(
     latitude: float,
     weather_situation_start: int,
     simulation_parameters: GralSimulationParameters,
+    receptor_points: bool = False,
 ) -> Path:
     """Create the 'in.dat' file.
 
@@ -141,7 +142,7 @@ def write_indat_file(
                 " inputzr.dat=0,meteo.all=1,elimaeki.prn=2,SONIC.dat=3,meteopgt.all=4"
             ),
         ),
-        (0, "Receptor Points: Yes=1"),
+        ((1 if receptor_points else 0), "Receptor Points: Yes=1"),
         (
             0.2,
             (

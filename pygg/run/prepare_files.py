@@ -41,6 +41,8 @@ def prepare_grids(
     # Check if the gram grid is already present in the run directory
     if not gramm_runfiles.grid_geb.exists() or force_recreate_gramm:
         logger.info("Creating the GRAMM grid")
+        if gramm_grid_kwargs is None:
+            raise ValueError("Cannot create the gramm grid without arguments.")
         gramm_grid = GrammGrid(**gramm_grid_kwargs, crs=crs)
         gramm_grid.to_geb(gramm_runfiles.run_dir)
     else:
@@ -74,6 +76,7 @@ def prepare_landuse(
     :arg gramm_runfiles: The runfiles for the gramm run.
     """
     if not gramm_runfiles.landuse.exists() or force_recreate:
+        logger.debug(f"{gramm_runfiles.landuse=}, {force_recreate=}")
         if corine_tif is not None:
             logger.info("Creating the land use data from CORINE data")
             landuse_data = load_corine_data(corine_tif, gramm_grid)
@@ -97,6 +100,7 @@ def prepare_ggeom(
     ggeom_kwargs: dict[str, Any] = {},
 ):
     if not gramm_runfiles.ggeom.is_file() or force_recreate:
+        logger.debug(f"{gramm_runfiles.ggeom=}, {force_recreate=}")
         logger.info("Creating the ggeom file")
         aster_data = load_aster_data(aster_dir=aster_dir, grid=gramm_grid)
         aster_data.to_netcdf(gramm_runfiles.aster_nc)
@@ -125,3 +129,44 @@ def prepare_gral_topofile(
         gral_runfiles.topofile.with_suffix(".asc").rename(gral_runfiles.topofile)
     else:
         logger.info("Using existing gral topofile")
+
+
+def prepare_gral_receptors(
+    receptors_dict: dict[str, Any],
+    receptor_file: Path,
+    gral_grid: GralGrid
+):
+    """Create the Receptor.dat file for the gral run.
+    
+    It is optional and defines the location of receptor points for which GRAL
+    generates an additional file zeitreihe.dat containing the concentrations
+    at each receptor separated for each defined source group.
+
+    The first line sets the total number of receptor points. From the second line onwards the file
+    is structured as follows:
+    1st column: Number of receptors in ascending order
+    2nd column: x-coordinate of a receptor point in [m]
+    3rd column: y-coordinate of a receptor point in [m]
+    4th column: z-coordinate of a receptor point in [m] above ground level
+    5th column: optional: name of the receptor point
+    6th column: optional: user defined receptor point value for the GUI
+
+    :arg receptors_dict: A dictionary with the receptor points.
+        It maps a site name to a tuple with the coordinates (x, y, z). 
+    """
+
+    # Check that the receptors are in the grid
+    valid_receptors = {
+        name: (x, y, z)
+        for name, (x, y, z) in receptors_dict.items()
+        if x >= gral_grid.xmin and x <= gral_grid.xmax and y >= gral_grid.ymin and y <= gral_grid.ymax
+    }
+    if len(valid_receptors) != len(receptors_dict):
+        logger.warning(
+            f"Receptors outside the grid were removed: "
+            f"{[name for name in receptors_dict if name not in valid_receptors]}"
+        )
+    with open(receptor_file, "w") as f:
+        f.write(f"{len(valid_receptors)}\n")
+        for i, (name, (x, y, z)) in enumerate(valid_receptors.items()):
+            f.write(f"{i+1},{x},{y},{z},{name},{i+1}\n")

@@ -35,7 +35,7 @@ from pygg.utils import Model
 if TYPE_CHECKING:
     from pygg.run.gramm import GrammRunFiles
 
-logger = logging.getLogger("pygg.run.gramm")
+logger = logging.getLogger("pygg.run.gral")
 
 
 @dataclass
@@ -44,6 +44,10 @@ class GralRunFiles(RunFiles):
 
     # emission files
     emissions_dir: Path = field(init=False)
+
+    gff_dir: Path | None = None
+    geometries_file: Path | None = None
+    wind_dir: Path | None = None
 
     def __post_init__(self):
         super().__post_init__()
@@ -73,6 +77,13 @@ class GralRunFiles(RunFiles):
 
         self.buildings = self.run_dir / "buildings.dat"
 
+        self.receptors = self.run_dir / "Receptor.dat"
+
+        if self.gff_dir is not None:
+            self.gff_dir = Path(self.gff_dir)
+        if self.geometries_file is not None:
+            self.geometries_file = Path(self.geometries_file)
+
     @property
     def model(self) -> Model:
         return Model.GRAL
@@ -101,20 +112,51 @@ class GralRunFiles(RunFiles):
 
         :arg path: The directory where the files should be symlinked.
         """
-        for filepath in [
-            self.grid_geb,
-            self.crs_file,
-            self.dll,
+        optional_files = [
+            self.receptors,
             self.emissions_points,
             self.emissions_lines,
             self.emissions_cadastre,
             self.emissions_portals,
+        ]
+        for filepath in [
+            self.grid_geb,
+            self.crs_file,
+            self.dll,
             self.topofile,
             self.buildings,
-        ]:
+        ] + optional_files:
             if filepath is None:
                 raise ValueError(f"File {filepath} is None")
-            os.symlink(filepath, path / filepath.name)
+            if filepath.is_file():
+                os.symlink(filepath, path / filepath.name)
+            elif filepath in optional_files:
+                pass
+            else:
+                raise FileNotFoundError(
+                    f"File {filepath} does not exist. Missing for {self.model}"
+                )
+
+        if self.gff_dir is not None:
+            # Add the file that specifies where the gff files are
+            with open(path / "GFF_FilePath.txt", "w") as f:
+                # Two lines are needed becaue of different os
+                f.write(str(self.gff_dir) + "\n")
+                f.write(str(self.gff_dir) + "\n")
+        else:
+            # Create the desired output files
+            # GRAL_FlowFields.txt will ask gral to save the flow fields
+            for f_name in ["GRAL_FlowFields.txt"]:
+                f = path / f_name
+                f.touch()
+        if self.geometries_file is not None:
+            shutil.copy(self.geometries_file, path / self.geometries_file.name)
+
+        if self.wind_dir is not None:
+            with open(path / "windfeld.txt", "w") as f:
+                # Two lines are needed becaue of different os
+                f.write(str(self.wind_dir) + "\n")
+                f.write(str(self.wind_dir) + "\n")
 
 
 def runned_gral_runs(gral_simu_dir: Path) -> list[int]:
@@ -161,9 +203,9 @@ def prepare_daint_runscripts(
     grid: GralGrid,
     parameters: GralSimulationParameters,
     gramm_files: GrammRunFiles,
+    gral_files: GralRunFiles,
     daint_parameters: DaintParameters,
     weather_situations: list[int] | None = None,
-    output_files: list[str] = ["GRAL_FlowFields.txt"],
     overwrite: bool = False,
     start_jobs: bool = False,
     max_jobs: int = 20,
@@ -177,7 +219,7 @@ def prepare_daint_runscripts(
     """
 
     run_dir = Path(run_dir)
-    files = GralRunFiles(run_dir=run_dir)
+    files = gral_files
 
     # Check the weather situations
     if weather_situations is None:
@@ -186,17 +228,21 @@ def prepare_daint_runscripts(
             gral_simu_dir=files.run_dir,
             number_of_situations=len(df_weather),
         )
+    logger.info(f"Missing {weather_situations=}.")
 
     # Package the weather situations
     weather_situations_ranges = define_ranges_of_weather_situations(weather_situations)
     weather_situations_ranges = distribute_ranges(weather_situations_ranges, max_jobs)
+
+    logger.info(f"Will run {weather_situations_ranges=}.")
 
     # Prepare the emission files
     # We will need to add the information on the substances in this
     if files.has_valid_emission_dir():
         source_file = files.emissions_dir / "source_groups.json"
         with open(source_file, "r") as f:
-            source_groups = list(json.load(f).keys())
+            source_groups = [int(k) for k in json.load(f).keys()]
+        logger.info(f"Found source groups {source_groups} in {source_file}.")
         if any([sg > 99 or sg < 0 for sg in source_groups]):
             raise ValueError(
                 "Gral only accept source groups between 0 and 100."
@@ -213,7 +259,6 @@ def prepare_daint_runscripts(
     dir_simus = []
     # Creating the directory of the simulations
     for weather_start_id, weather_stop_id in weather_situations_ranges:
-
         dir_simu = files.dir_simu(weather_start_id)
 
         if dir_simu.is_dir():
@@ -225,20 +270,18 @@ def prepare_daint_runscripts(
 
         # Symlink files from GRAMM needed by GRAL
         gramm_files.symlink_to(dir_simu, for_gral=True)
-        gramm_files.symlink_windfiles_to(
-            dir_simu, range(weather_start_id, weather_stop_id)
-        )
 
         # Symlink files for GRAL
         files.symlink_to(dir_simu)
 
         # Create the in.dat file
-        write_indat_file(dir_simu, grid.latitude, weather_start_id, parameters)
-
-        # Create the desired output files
-        for f_name in output_files:
-            f = dir_simu / f_name
-            f.touch()
+        write_indat_file(
+            dir_simu,
+            grid.latitude,
+            weather_start_id,
+            parameters,
+            receptor_points=files.receptors.exists(),
+        )
 
         # Create the micro vert layers file
         with open(dir_simu / "Micro_vert_layers.txt", "w") as f:
