@@ -22,7 +22,7 @@ def main():
         "task",
         type=str,
         help="Task to do.",
-        choices=["n_weathers", "help", "squeue"],
+        choices=["n_weathers", "help", "squeue", "jobs_status"],
     )
 
     # add argument for specifying run directory
@@ -100,9 +100,72 @@ def main():
 
         print_jobs(gramm_jobs, "GRAMM")
         print_jobs(gral_jobs, "GRAL")
+    elif args.task == "jobs_status":
+        # Get all the jobs in the queue of the current user
+        import subprocess
 
+        # get the user name
+        user = os.environ["USER"]
+
+        # call squeue
+        squeue = subprocess.Popen(["squeue", "-u", user], stdout=subprocess.PIPE)
+
+        # get the output
+        output = squeue.communicate()[0]
+
+        # decode the output
+        output = output.decode("utf-8")
+
+        # split the output into lines
+        output = output.split("\n")
+
+        # print the output
+        gral_jobs = []
+        gramm_jobs = []
+        for line in output:
+            # check if the line is running GRAMM or GRAL
+            if "GRAMM" in line:
+                gramm_jobs.append(line)
+            elif "GRAL" in line:
+                gral_jobs.append(line)
+
+        # for each job, check the last generated files
+        # and see if the job already was done in another folder
+        last_jobs = {}
+        job_ids = {}
+        for job in gramm_jobs + gral_jobs:
+            # get the job id
+            job_id = job.split()[0]
+            # get the last generated files
+            job_name = job.split()[3]
+            model_str, id_start = job_name.split("_")
+            model = Model(model_str)
+            # get the run directory
+            run_dir = Path(args.run_dir)
+            # get the directory where the job is running
+            job_dir = run_dir / f"{model_str}_{id_start}"
+            if model == Model.GRAMM:
+                suffix = ".wnd"
+            elif model == Model.GRAL:
+                # Concnetration files
+                suffix = ".con"
+            else:
+                raise NotImplementedError(
+                    f"Unkown model {model}. Only {Model.GRAMM} and {Model.GRAL} are known"
+                )
+            # get the last runned situation from the last generated files
+            last_runned_situation = max(
+                sorted(set([f.stem[:5] for f in job_dir.glob(f"*{suffix}")]))
+            )
+            last_jobs[job_name] = last_runned_situation
+            job_ids[job_name] = job_id
+        # print the output
+        for job_name in sorted(last_jobs.keys()):
+            print(
+                f"Job {job_ids[job_name]}, {job_name} is running situation {last_jobs[job_name] }"
+            )
     else:
-        print("Unknown task.")
+        print(f"Unknown task. {args.task}")
         parser.print_help()
 
 
