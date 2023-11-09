@@ -14,7 +14,34 @@ import xarray as xr
 
 from pygg.grids import GralGrid
 from pygg.utils import fields_to_xarray
+from pygg.outputs.utils import get_simulated_dirs
+from pygg.utils import Model
 
+
+def available_conc_files(run_dir: Path) -> list[Path]:
+    """Get all the files available.
+
+    For GRAL
+    """
+    # list the gramm run directory for gramm simulation directories
+    simu_dirs = get_simulated_dirs(run_dir, Model.GRAL)
+
+    # each dir contain one or more wind files
+    suffix = ".con"
+
+    return [f for d in simu_dirs for f in d.iterdir() if f.suffix == suffix]
+
+
+def available_conc_fields(run_dir: Path) -> dict[int, Path]:
+    """Get the fields that have been generated.
+
+    Can be used for gramm or for gral.
+    """
+
+    # get the field number from the file name
+    return dict(
+        sorted({int(f.stem[:5]): f for f in available_conc_files(run_dir)}.items())
+    )
 
 
 def read_con_file(
@@ -60,7 +87,7 @@ def read_3d_con(
     gral_dir: PathLike,
     weather_situation: int,
     source_group: int,
-    gral_grid: GralGrid | None = None
+    gral_grid: GralGrid | None = None,
 ) -> xr.Dataset:
     """Read 3d concentration from a gral output directory.
 
@@ -73,7 +100,7 @@ def read_3d_con(
         # Read from the gral directory
         gral_grid = GralGrid.from_gral_rundir(gral_dir)
     else:
-        # Make sure the slices were given 
+        # Make sure the slices were given
         if not gral_grid.slices:
             raise ValueError(
                 "Slices should be set to the gral grid given. "

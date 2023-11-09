@@ -5,6 +5,8 @@ from pathlib import Path
 
 from pygg.inputs.meteo import read_meteopgt
 from pygg.outputs.wind import available_wind_fields
+from pygg.outputs.concentrations import available_conc_fields
+
 from pygg.utils import Model
 
 
@@ -50,6 +52,9 @@ def main():
         print(f"Simulated with gramm        : {len(wind_fields_gramm)}")
         wind_fields_gral = available_wind_fields(directory, Model.GRAL)
         print(f"Simulated with gral         : {len(wind_fields_gral)}")
+        # Check for the generated concentration fields
+        conc_fields = available_conc_fields(directory)
+        print(f"Concentration fields        : {len(conc_fields)}")
     elif args.task == "help":
         parser.print_help()
     elif args.task == "squeue":
