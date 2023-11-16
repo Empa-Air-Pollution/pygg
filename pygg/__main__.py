@@ -133,6 +133,8 @@ def main():
         # and see if the job already was done in another folder
         last_jobs = {}
         job_ids = {}
+        # get the run directory
+        run_dir = Path(args.run_dir)
         for job in gramm_jobs + gral_jobs:
             # get the job id
             job_id = job.split()[0]
@@ -140,8 +142,6 @@ def main():
             job_name = job.split()[3]
             model_str, id_start = job_name.split("_")
             model = Model(model_str)
-            # get the run directory
-            run_dir = Path(args.run_dir)
             # get the directory where the job is running
             job_dir = run_dir / f"{model_str}_{id_start}"
             if model == Model.GRAMM:
@@ -154,9 +154,12 @@ def main():
                     f"Unkown model {model}. Only {Model.GRAMM} and {Model.GRAL} are known"
                 )
             # get the last runned situation from the last generated files
-            last_runned_situation = max(
-                sorted(set([f.stem[:5] for f in job_dir.glob(f"*{suffix}")]))
-            )
+            runned = [f.stem[:5] for f in job_dir.glob(f"*{suffix}")]
+            if not runned:
+                # no files generated yet
+                last_runned_situation = id_start
+            else:
+                last_runned_situation = max(sorted(set(runned)))
             last_jobs[job_name] = last_runned_situation
             job_ids[job_name] = job_id
         # print the output
@@ -164,6 +167,21 @@ def main():
             print(
                 f"Job {job_ids[job_name]}, {job_name} is running situation {last_jobs[job_name] }"
             )
+            model_str, id_start = job_name.split("_")
+            model = Model(model_str)
+            # Find if another job has runned this situation
+            model_dirs = [d for d in run_dir.glob(f"{model_str}_*") if d.is_dir()]
+            potential_dirs = [
+                d
+                for d in model_dirs
+                if int(d.stem.split("_")[1]) > int(id_start)
+                and int(d.stem.split("_")[1]) <= int(last_jobs[job_name])
+            ]
+            if potential_dirs:
+                print(
+                    f"Other jobs have potentially runned the current situation: {potential_dirs[0]}. Therefore {job_id} could be cancelled."
+                )
+
     else:
         print(f"Unknown task. {args.task}")
         parser.print_help()
