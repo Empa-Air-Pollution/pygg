@@ -50,8 +50,8 @@ force_recreate: [
 
 # These are things we need to run from a previous run 
 # The folder must contians .wnd .scl files for gram and .gff files for gral
-wind_dir: /store/empa/em05/isuter/projects/gramm-winds-100m/wndandscl
-gff_dir: /store/empa/em05/isuter/projects/gff
+wind_dir: /store/c2sm/amrs/gg/zurich/wndandscl
+gff_dir: /store/c2sm/amrs/gg/zurich/gff
 geometries_file: /store/empa/em05/isuter/projects/Zurich_CO2_clean/GRAL_geometries.txt
 
 # Grids:

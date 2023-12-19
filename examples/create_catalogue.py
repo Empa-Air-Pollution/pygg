@@ -21,10 +21,10 @@ catalogue = Catalogues.GRAL_CONCS
 
 files_of_catalogue = {
     Catalogues.GRAMM_WINDS: (
-        "/store/empa/em05/isuter/projects/gramm-winds-100m/wndandscl"
+        "/store/c2sm/amrs/gg/zurich/wndandscl"
     ),
-    Catalogues.GRAL_WINDS: "/store/empa/em05/isuter/projects/gff/",
-    Catalogues.GRAL_CONCS: "/store/empa/em05/isuter/projects/con/CO2",
+    Catalogues.GRAL_WINDS: "/store/c2sm/amrs/gg/zurich/gff/",
+    Catalogues.GRAL_CONCS: "/store/c2sm/amrs/gg/zurich/CO2",
 }
 
 extraction_radiuses = {

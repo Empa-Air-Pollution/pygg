@@ -6,7 +6,7 @@ import logging
 
 logging.basicConfig(level=logging.INFO)
 
-gral_fields = "/store/empa/em05/isuter/projects/gff/"
+gral_fields = "/store/c2sm/amrs/gg/zurich/gff/"
 
 gff_catalogue = generate_catalogue(
     Catalogues.GRAL_WINDS, 
