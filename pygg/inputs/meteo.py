@@ -208,9 +208,11 @@ def read_meteopgt(file: Path) -> pd.DataFrame:
     # This is how the wind direction is determined from the sector angle 
     # which is written in the meteopgt file
 
-    # First the sector is multiplied by 10 for a reason I completely ignore (leob: 10 is the sector width. However, our meteopgt-file defines a sector width of 9)
-    df['wind_direction_deg'] =  df['wind_direction'] * 9 #added by leob
+    # First the sector is multiplied by 10 for a reason I completely ignore 
+    #leob: the wind direction in meteopgt is given as angle/10, because it is multiplied by 10 in the source code (inTEMPINT.cs) )
+
     df['wind_direction'] *= 10
+    df['wind_direction_deg'] =  df['wind_direction']  #added by leob
     
     # Then it is rotated somehow for another reason I ignore (leob: to obtain the mathematical (and not meteorological) wind direction in rad)
     df['wind_direction'] = (270 - df['wind_direction'] )* np.pi / 180

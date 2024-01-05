@@ -92,7 +92,7 @@ def calculate_score(
         wind_diff = np.abs(observed_values["WIND_DIR"] - simulated_values["WIND_DIR"])
         angle_ae = np.minimum(
             np.abs(wind_diff),
-            np.abs(wind_diff - 360),
+            np.abs(np.abs(wind_diff) - 360),
         )
         return angle_ae
 
