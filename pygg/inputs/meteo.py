@@ -221,10 +221,14 @@ def read_meteopgt(file: Path) -> pd.DataFrame:
     # Create an empty column in the df 
     df['solarmin'] = np.nan
     df['solarmax'] = np.nan
+    df['windmin'] = np.nan
+    df['windmax'] = np.nan
     df['stability_letter'] = np.nan
     for key, pg_class in PasquillGiffordClasses.items():
         df.loc[df['stability'] == pg_class.grammid, 'solarmin'] = pg_class.solarmin
         df.loc[df['stability'] == pg_class.grammid, 'solarmax'] = pg_class.solarmax
+        df.loc[df['stability'] == pg_class.grammid, 'windmin'] = pg_class.windmin
+        df.loc[df['stability'] == pg_class.grammid, 'windmax'] = pg_class.windmax
         df.loc[df['stability'] == pg_class.grammid, 'stability_letter'] = key
     
     return df

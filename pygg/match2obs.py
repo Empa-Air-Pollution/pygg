@@ -92,7 +92,7 @@ def calculate_score(
         wind_diff = np.abs(observed_values["WIND_DIR"] - simulated_values["WIND_DIR"])
         angle_ae = np.minimum(
             np.abs(wind_diff),
-            np.abs(np.abs(wind_diff) - 360),
+            np.abs(wind_diff - 360),
         )
         return angle_ae
 
@@ -240,6 +240,7 @@ def get_mask_invalid_irradiation(
 
     # Mean over stations
     average_rad = ds_obs["RAD"]
+    average_rad = xr.where(average_rad<0,0,average_rad) # set negative rad values to zero
     # MAke a mask where the irradiation is invalid compared to the meteopgt
     # Use broadcasting for xarray
     da_solarmax = xr.DataArray(
@@ -252,6 +253,30 @@ def get_mask_invalid_irradiation(
     )
     # Combine the two conditions
     return (average_rad < da_solarmin) | (average_rad > da_solarmax)
+
+def get_mask_invalid_wind(
+    average_wind: xr.Dataset, df_meteopgt: pd.DataFrame
+) -> xr.Dataset:
+    """Filter the scores where the windspeed is not valid.
+
+    Where the observed windspeed does not correspond to the one
+    from the stability class allowed by the Pasquill Gifford classes.
+    """
+
+    # Mean over stations / select a specific station? TODO
+
+    # Make a mask where the wind is invalid compared to the meteopgt
+    # Use broadcasting for xarray
+    da_windmax = xr.DataArray(
+        df_meteopgt["windmax"].to_numpy(),
+        dims=["weather_situation"],
+    )
+    da_windmin = xr.DataArray(
+        df_meteopgt["windmin"],
+        dims=["weather_situation"],
+    )
+    # Combine the two conditions
+    return (average_wind < da_windmin) | (average_wind > da_windmax) 
 
 
 def get_best_weather_situations(
