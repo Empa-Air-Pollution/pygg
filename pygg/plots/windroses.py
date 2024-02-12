@@ -40,7 +40,7 @@ def wind_rose(
 
         np.add.at(
             angles,
-            (wind_dir[mask_in_threshold] / sector_angle).astype(int),
+            (wind_dir[mask_in_threshold]%360 / sector_angle).astype(int), #leob: add %360 to transform 360deg to 0deg
             1
         )
         label = f"< {threshold} {units}"
