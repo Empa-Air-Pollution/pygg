@@ -1,0 +1,35 @@
+# Notes concerning analyses by leob
+Track some checks and changes. To see the file history, please use git. 
+
+## Match2obs
+
+### Selection of weather situations
+
+* Min. number of best available wind sensores for match2obs: set to 6 (`MIN_STATIONS = 6`) to be consistent with May et al. 2024 (before it was =5) 
+* Number of best weather situations to be averaged: set to 5 (`N_BEST_SITUATIONS = 4`) to be consistent with May et al. 2024 (before it was =5)
+* Filter situations after finding the best score: 
+    * Rad-filter makes sense (caution: we have to allow also slightly negative values!): allow only radiation that is allowed in each stability class
+    * Wind-filter (exclude wind speeds that are not allowed in a specific stability class): not used because of 2 reasons: 
+        * Difficult to know which wind should be used as a reference (which station)
+        * At different stations, the observed and simulated the windspeed is often lower than the background wind assumed for a specific situation, so it makes no sense to exclude all of them
+
+### Improvement of Match2obs
+Did the match2obs improve after after changing the wind-direction mistakes (wrong simulated wind direction by 180deg) 
+
+(figures: match2obs_leob.ipynb)
+
+1. CO2-concentrations at Zürich Kaserne station (zue), a selected period by eye. => seems to improve!
+
+Before change             |  After change
+:-------------------------:|:-------------------------:
+![](./readme_figs/concs_zue_match2obs_old.png)  |  ![](./readme_figs/concs_zue_match2obs_new.png)
+
+2. CO2-concentrations depending on wind direction at Wollishofen (zhwh) ("concentration wind rose")
+
+**Observations at ZHWH**
+
+<img src="./readme_figs/conc_windrose_obs_zhwh.png"  style="width:400px;"/>
+
+Sim. before change        |  Sim. after change
+:-------------------------:|:-------------------------:
+![](./readme_figs/conc_windrose_sim_old_zhwh.png) |  ![](./readme_figs/conc_windrose_sim_new_zhwh.png) 
