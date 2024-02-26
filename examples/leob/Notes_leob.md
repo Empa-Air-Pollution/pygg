@@ -5,8 +5,8 @@ Track some checks and changes. To see the file history, please use git.
 
 ### Selection of weather situations
 
-* Min. number of best available wind sensores for match2obs: set to 6 (`MIN_STATIONS = 6`) to be consistent with May et al. 2024 (before it was =5) 
-* Number of best weather situations to be averaged: set to 5 (`N_BEST_SITUATIONS = 4`) to be consistent with May et al. 2024 (before it was =5)
+* Min. number of best available wind sensors for match2obs: set to 6 (`MIN_STATIONS = 5`) according to May et al. 2024 for Zurich (noting changed) 
+* Number of best weather situations to be averaged: set to 5 (`N_BEST_SITUATIONS = 5`) to be consistent with May et al. 2024 (before it was also =5, but treated differently (.sel instead of .isel) so that 6 best situations were selected!)
 * Filter situations after finding the best score: 
     * Rad-filter makes sense (caution: we have to allow also slightly negative values!): allow only radiation that is allowed in each stability class
     * Wind-filter (exclude wind speeds that are not allowed in a specific stability class): not used because of 2 reasons: 
