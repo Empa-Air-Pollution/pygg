@@ -13,10 +13,14 @@ Track some checks and changes. To see the file history, please use git.
         * Difficult to know which wind should be used as a reference (which station)
         * At different stations, the observed and simulated the windspeed is often lower than the background wind assumed for a specific situation, so it makes no sense to exclude all of them
 
-### Improvement of Match2obs
-Did the match2obs improve after after changing the wind-direction mistakes (wrong simulated wind direction by 180deg) 
+* Wind differences between observations ans simulations: the wind-direction agrees better for higher weather situation ids (=larger wind speed), but the wind-speed agrees then less good (that makes sense):\n
+![](./readme_figs/wind_diff_sim_obs_forWS.png) 
+(figure done in check_weather_situations_leob.ipynb)
 
-(figures: match2obs_leob.ipynb)
+### Improvement of Match2obs
+Did the match2obs improve after changing the wind-direction mistakes (wrong simulated wind direction by 180deg) 
+
+(figures done in match2obs_leob.ipynb)
 
 1. CO2-concentrations at Zürich Kaserne station (zue), a selected period by eye. => seems to improve!
 
@@ -24,7 +28,7 @@ Before change             |  After change
 :-------------------------:|:-------------------------:
 ![](./readme_figs/concs_zue_match2obs_old.png)  |  ![](./readme_figs/concs_zue_match2obs_new.png)
 
-2. CO2-concentrations depending on wind direction at Wollishofen (zhwh) ("concentration wind rose")
+2. CO2-concentrations depending on wind direction at Wollishofen (zhwh) ("concentration wind rose" (it should be ppm, not m/s!))
 
 **Observations at ZHWH**
 
