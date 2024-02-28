@@ -12,19 +12,19 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("pygg.create_catalogue")
 
 carbosense_dir = Path(
-    "/scratch/snx3000/lconstan/carbosense_data/data_for_lionel/20230919_152632_smonitor_icos_cities_data_export.zip"
+    "/scratch/snx3000/lconstan/carbosense_data/data_for_lionel/20231219_145429_smonitor_icos_cities_data_export.zip"
 )
 carbosense_data = CarbosenseReader(carbosense_dir, metadata=True)
 
 catalogue = Catalogues.GRAL_CONCS
 
+catalogues_dir = Path("/store/c2sm/amrs/gg/zurich")
+
 
 files_of_catalogue = {
-    Catalogues.GRAMM_WINDS: (
-        "/store/empa/em05/isuter/projects/gramm-winds-100m/wndandscl"
-    ),
-    Catalogues.GRAL_WINDS: "/store/empa/em05/isuter/projects/gff/",
-    Catalogues.GRAL_CONCS: "/store/empa/em05/isuter/projects/con/CO2",
+    Catalogues.GRAMM_WINDS: catalogues_dir / "wndandscl",
+    Catalogues.GRAL_WINDS:  catalogues_dir / "gff",
+    Catalogues.GRAL_CONCS: catalogues_dir / "CO2",
 }
 
 extraction_radiuses = {
@@ -52,7 +52,7 @@ logger.warning(f"Sites missing heights concs: {sites_missing_heights}")
 #%%
 output = generate_catalogue(
     catalogue=catalogue,
-    run_dir="/store/empa/em05/isuter/projects/Zurich_CO2_clean",
+    run_dir="/store/c2sm/amrs/gg/zurich/Zurich_CO2_clean",
     df_processes=carbosense_data.get_df_for_catalogue(catalogue),
     #weather_situations=[1, 9, 100, 1000],
     files_dir=files_of_catalogue[catalogue],
@@ -78,6 +78,16 @@ output = generate_catalogue(
         45,
         46,
         47,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
         61,
         62,
         71,
@@ -86,6 +96,7 @@ output = generate_catalogue(
     ],
 )
 date_str = datetime.now().strftime("%Y%m%d-%H%M%S")
+# Output dir must be on scratch as sbatch is not allowed to write on /store
 dir = Path("/scratch/snx3000/lconstan/")
 start_name = f"{date_str}_catalogue_{catalogue.name}"
 logger.info(f"Output dir is {dir}")
