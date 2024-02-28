@@ -208,20 +208,27 @@ def read_meteopgt(file: Path) -> pd.DataFrame:
     # This is how the wind direction is determined from the sector angle 
     # which is written in the meteopgt file
 
-    # First the sector is multiplied by 10 for a reason I completely ignore 
-    df['wind_direction'] *= 10
+    # First the sector is multiplied by 10:
+    # The wind direction in meteopgt is given as angle / 10, because it is multiplied by 10 in the source code (inTEMPINT.cs) )
 
-    # Then it is rotated somehow for another reason I ignore 
-    df['wind_direction'] = (270 - df['wind_direction'] )* np.pi / 180
+    df['wind_direction'] *= 10
+    df['wind_direction_deg'] =  df['wind_direction'] 
+    
+    # Then it is rotated to obtain the mathematical (and not meteorological) wind direction in rad
+    df['wind_direction'] = (270 - df['wind_direction']) * np.pi / 180
 
     # Add solar min solar max
     # Create an empty column in the df 
     df['solarmin'] = np.nan
     df['solarmax'] = np.nan
+    df['windmin'] = np.nan
+    df['windmax'] = np.nan
     df['stability_letter'] = np.nan
     for key, pg_class in PasquillGiffordClasses.items():
         df.loc[df['stability'] == pg_class.grammid, 'solarmin'] = pg_class.solarmin
         df.loc[df['stability'] == pg_class.grammid, 'solarmax'] = pg_class.solarmax
+        df.loc[df['stability'] == pg_class.grammid, 'windmin'] = pg_class.windmin
+        df.loc[df['stability'] == pg_class.grammid, 'windmax'] = pg_class.windmax
         df.loc[df['stability'] == pg_class.grammid, 'stability_letter'] = key
     
     return df

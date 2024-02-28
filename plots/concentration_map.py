@@ -39,7 +39,7 @@ print(ds_match2obs['source_group'].values)
 for source_group in list(ds_match2obs['source_group'].values):
 #for source_group in [44, 45]:
     print("processing source group", source_group)
-    conc_dir = Path(f"/store/empa/em05/isuter/projects/con/CO2/SG_{source_group:02d}/")
+    conc_dir = Path(f"/store/c2sm/amrs/gg/zurich/CO2/SG_{source_group:02d}/")
 
     def read_con_file_wrapper(situation, gral_grid):
         return read_3d_con(

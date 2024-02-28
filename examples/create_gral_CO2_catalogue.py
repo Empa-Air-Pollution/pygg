@@ -13,7 +13,7 @@ gff_catalogue = generate_catalogue(
         return_LV95=False,
     ),
     weather_situations=[1, 9, 200, 314],
-    files_dir="/store/empa/em05/isuter/projects/con/CO2",
+    files_dir="/store/c2sm/amrs/gg/zurich/CO2",
     source_groups=[
         1,
         7,

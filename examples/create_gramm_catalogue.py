@@ -17,6 +17,6 @@ gff_catalogue = generate_catalogue(
         return_LV95=False,
     ),
     #weather_situations=[1, 9, 200, 314],
-    files_dir="/store/empa/em05/isuter/projects/gramm-winds-100m/wndandscl",
+    files_dir="/store/c2sm/amrs/gg/zurich/wndandscl",
 )
 gff_catalogue.to_netcdf("/scratch/snx3000/lconstan/catalogue_gramm_winds_Zurich_CO2_clean.nc")

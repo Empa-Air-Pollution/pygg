@@ -164,7 +164,10 @@ def calculate_score(
         # the most similar has the smallest score = 0 and the most different has the largest score = 1
         scores = (1.0 - scores) / 2
 
-    elif algorithm == Algorithm.DIR_SPEED_PAPER or algorithm == Algorithm.DIR_SPEED_PAPER_MODIFIED:
+    elif (
+        algorithm == Algorithm.DIR_SPEED_PAPER
+        or algorithm == Algorithm.DIR_SPEED_PAPER_MODIFIED
+    ):
         # v_min in paper,  median of measured hourly horizontal wind speeds at all sites
         median_speed = observed_values["WIND_SPEED"].median()
         average_measured_speed_at_sites = (
@@ -179,15 +182,15 @@ def calculate_score(
         )
 
         # As defined in paper
-        # By weighting with the inverse average wind speed at the stations, 
+        # By weighting with the inverse average wind speed at the stations,
         # the relative contribution of stations with large observed wind speeds are reduced
         d = speed_difference / average_measured_speed_at_sites
         max_d = d.max()
 
         a = get_angle_difference()
         if algorithm == Algorithm.DIR_SPEED_PAPER_MODIFIED:
-            # Scale the angles difference with the speed 
-            # to make the contribution of the angle difference smaller with small winds 
+            # Scale the angles difference with the speed
+            # to make the contribution of the angle difference smaller with small winds
             a = a * observed_values["WIND_SPEED"].clip(min=0.0, max=median_speed)
 
         max_a = a.max()
@@ -240,6 +243,8 @@ def get_mask_invalid_irradiation(
 
     # Mean over stations
     average_rad = ds_obs["RAD"]
+    # set negative rad values to zero
+    average_rad = xr.where(average_rad < 0, 0, average_rad)
     # MAke a mask where the irradiation is invalid compared to the meteopgt
     # Use broadcasting for xarray
     da_solarmax = xr.DataArray(
@@ -252,6 +257,31 @@ def get_mask_invalid_irradiation(
     )
     # Combine the two conditions
     return (average_rad < da_solarmin) | (average_rad > da_solarmax)
+
+
+def get_mask_invalid_wind(
+    average_wind: xr.Dataset, df_meteopgt: pd.DataFrame
+) -> xr.Dataset:
+    """Filter the scores where the windspeed is not valid.
+
+    Where the observed windspeed does not correspond to the one
+    from the stability class allowed by the Pasquill Gifford classes.
+    """
+
+    # Mean over stations / select a specific station? TODO
+
+    # Make a mask where the wind is invalid compared to the meteopgt
+    # Use broadcasting for xarray
+    da_windmax = xr.DataArray(
+        df_meteopgt["windmax"].to_numpy(),
+        dims=["weather_situation"],
+    )
+    da_windmin = xr.DataArray(
+        df_meteopgt["windmin"],
+        dims=["weather_situation"],
+    )
+    # Combine the two conditions
+    return (average_wind < da_windmin) | (average_wind > da_windmax)
 
 
 def get_best_weather_situations(
@@ -271,9 +301,7 @@ def get_best_weather_situations(
     df_best_match2obs = pd.DataFrame(index=ds.time, columns=range(N_BEST))
     for i, time in enumerate(ds.time):
         sorted_indices = ds.sel(time=time).argsort()
-        best_weather_situations = ds["weather_situation"][
-            sorted_indices[:N_BEST].data
-        ]
+        best_weather_situations = ds["weather_situation"][sorted_indices[:N_BEST].data]
         df_best_match2obs.iloc[i, :] = best_weather_situations.data
 
     return df_best_match2obs
