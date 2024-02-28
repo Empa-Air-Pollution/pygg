@@ -125,7 +125,7 @@ def read_building_heights(filename, grid, mode="array") -> np.ndarray:
     i, j = grid.get_index(x[mask], y[mask])
 
     # Filling a building array with building heights
-    building_heights = np.full(grid.shape, np.nan, dtype=np.float)
+    building_heights = np.full(grid.shape, np.nan, dtype=float)
     building_heights[i, j] = h[mask]
 
     return building_heights
