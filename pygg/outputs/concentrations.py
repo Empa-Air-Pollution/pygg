@@ -8,6 +8,9 @@ from __future__ import annotations
 from os import PathLike
 from pathlib import Path
 from typing import Iterable
+import shutil
+
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import xarray as xr
@@ -121,3 +124,48 @@ def read_3d_con(
     conc_ds = fields_to_xarray({"conc": conc_3d}, gral_grid, z_axis=list(data.keys()))
 
     return conc_ds
+
+
+def extract_con_files(
+    run_dir: PathLike, output_dir: PathLike, subdir_sg_format: str | None = None
+):
+    """Copy the simulated concentration files to the output directory.
+
+    :arg run_dir: The directory where the simulations are running
+    :arg output_dir: The directory where the files should be moved
+    :arg subdir_sg_format: Optional variable.
+        If given the files are moved to subsdirectories corresponding to the
+        different source groups. The format string should contain one
+        formatting variable for the source group number. ex: "SG_{sg}" .
+    """
+
+    run_dir = Path(run_dir)
+    output_dir = Path(output_dir)
+
+
+    def copy_file(file: Path):
+        # Get the source group number from the file name
+        sg = int(file.stem[-2:])
+
+        # Get the output directory
+        if subdir_sg_format is not None:
+            # Create the subdirectory if it does not exist
+            output_dir_sg = output_dir / subdir_sg_format.format(sg=sg)
+            output_dir_sg.mkdir(exist_ok=True)
+        else:
+            output_dir_sg = output_dir
+
+        # Get the output file name
+        output_file = output_dir_sg / file.name
+
+        if output_file.is_file():
+            return
+
+        shutil.copy(file, output_file)
+
+
+    with ThreadPoolExecutor() as executor:
+        executor.map(copy_file, run_dir.rglob("*.con"))
+
+
+
