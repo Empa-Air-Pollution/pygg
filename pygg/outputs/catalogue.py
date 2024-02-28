@@ -340,12 +340,19 @@ def generate_catalogue(
                         f" {situation}"
                     )
                     continue
-                da_sgs[sg] = read_3d_con(
-                    dict_files[situation][sg].parent,
-                    weather_situation=situation,
-                    source_group=sg,
-                    gral_grid=grid,
-                )
+                try:
+                    con_field = read_3d_con(
+                        dict_files[situation][sg].parent,
+                        weather_situation=situation,
+                        source_group=sg,
+                        gral_grid=grid,
+                    )
+                except Exception as e:
+                    logger.error(
+                        f"Error when reading {dict_files[situation][sg]}: {e}"
+                    )
+                    continue
+                da_sgs[sg] = con_field
             # Merget the ds
             ds = xr.concat(
                 da_sgs.values(), pd.Index(da_sgs.keys(), name="source_group")
