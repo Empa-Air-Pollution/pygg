@@ -193,7 +193,11 @@ def prepare_daint_runscripts(
 
     # Check that the executable exists
     if not gramm_run_files.dll.exists():
-        raise ValueError(f"The executable {gramm_run_files.dll} does not exist")
+        msg = f"The executable {gramm_run_files.dll} does not exist"
+        if start_jobs:
+            raise ValueError(msg)
+        else:
+            logger.warning(msg)
 
     if weather_situations is None:
         weather_situations = decide_weather_situations(
