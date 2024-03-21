@@ -221,9 +221,10 @@ def prepare_daint_runscripts(
     run_dir = Path(run_dir)
     files = gral_files
 
+    df_weather = read_meteopgt(gramm_files.meteopgt)
+
     # Check the weather situations
     if weather_situations is None:
-        df_weather = read_meteopgt(gramm_files.meteopgt)
         weather_situations = missing_gral_runs(
             gral_simu_dir=files.run_dir,
             number_of_situations=len(df_weather),
@@ -301,6 +302,46 @@ def prepare_daint_runscripts(
         with open(dir_simu / "Building_roughness.txt", "w") as f:
             f.write(f"{parameters.building_roughness}\n")
 
+        if not parameters.steady_state:
+            # conc threshold file 
+            with open(dir_simu /  "Trans_conc_threshold.txt", "w") as f:
+                f.write(f"{parameters.transient_conc_threshold}")
+
+            if parameters.transient_keep_temporary_files:
+                with open(dir_simu / "KeepAndReadTransientTempFiles.dat", "w") as f:
+                    # This will keep every temp file 
+                    # Could be changed in the future
+                    f.write(f"1")
+            
+            with open(dir_simu / "mettimeseries.dat", "w") as f:
+                # Get the weather data 
+                weather_data = df_weather.loc[weather_start_id]
+                meteo_params = ','.join([
+                    str(weather_data['wind_direction']),
+                    str(weather_data['wind_speed']),
+                    str(weather_data['stability']),
+                ])
+                # Simply simulate the same situation in transient mode
+                for i in range(parameters.transient_n_hours):
+                    f.write(f"01.01,{i},{meteo_params}\n")
+            
+            with open(dir_simu / "Emissions_timeseries.txt", "w") as f:
+                # Write the header  
+                f.write('\t'.join(
+                    [
+                        'Day.Month',
+                        'Hour',
+                        *map(str, source_groups),
+                    ]
+                ))
+                f.write('\n')
+
+                line_end = '\t'.join(['1'] * len(source_groups))
+                # Simply simulate the same situation in transient mode
+                for i in range(parameters.transient_n_hours):
+                    f.write(f"01.01\t{i}\t{line_end}\n")
+        
+
         job_file = dir_simu / "run_gral.slurm"
         log_file = dir_simu / f"slurm.gral.log"
 
@@ -316,7 +357,14 @@ def prepare_daint_runscripts(
             header += f"#SBATCH --partition={daint_parameters.partition} \n"
             header += "#SBATCH --constraint=mc\n"
             header += f"#SBATCH --chdir={str(dir_simu)}\n"
-            header += f"#SBATCH --output={log_file}\n\n"
+            header += f"#SBATCH --output={log_file}\n"
+            if daint_parameters.mem is not None:
+                header += f"#SBATCH --mem={daint_parameters.mem}\n"
+            if daint_parameters.email is not None:
+                header += f"#SBATCH --mail-user={daint_parameters.email}\n"
+                header += "#SBATCH --mail-type=ALL\n"
+
+            header += "\n"
 
             header += "export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK\n"
             # Here it was before hardcoded to 72 (before the pygg package)

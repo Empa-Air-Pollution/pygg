@@ -26,6 +26,9 @@ class DaintParameters:
     partition: str = "normal"
     runtime: str  = "00:30:00"
     nodes: int = 1
+    mem: str | None = None
+    email: str | None = None
+
 
 
 

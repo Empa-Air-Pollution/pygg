@@ -63,7 +63,6 @@ class GralSimulationParameters:
 
     n_particles: int = 666
     dispersion_time: int = 3600
-    steady_state: bool = True
     plume_meandering: str = "N"
     slices: list[int] = field(
         default_factory=lambda: [2, 5, 10, 20, 30, 45, 60, 75, 100]
@@ -80,13 +79,13 @@ class GralSimulationParameters:
     integration_time_min: float = 100
     integration_time_max: float = 500
 
-    def __post_init__(self):
+    # Transient mode parameters
+    steady_state: bool = True
+    transient_conc_threshold: float = 0.001
+    transient_keep_temporary_files: bool = False
+    transient_n_hours: int = 24
 
-        if not self.steady_state:
-            raise NotImplementedError(
-                "pygg has not been implemented yet for transient simulations. "
-                "Please set parameter 'steady_state' to True."
-            )
+    def __post_init__(self):
 
         # Check the possible values for the turbulence model
         if self.turbulence_model not in [0, 1, 2]:
