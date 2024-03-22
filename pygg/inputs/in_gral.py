@@ -130,6 +130,10 @@ def write_indat_file(
     run_dir = Path(run_dir)
     in_file = run_dir / "in.dat"
 
+    if not simulation_parameters.steady_state:
+        # Steady state does not use catalogue, start from 1
+        weather_situation_start = 1 
+
     content = [
         (simulation_parameters.n_particles, "Particle Number"),
         (simulation_parameters.dispersion_time, "Dispersion Time"),
