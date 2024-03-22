@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+N_HEADERS_METEOPGT = 2
 
 class DayTime(Enum):
     DAY = "day"
@@ -188,7 +189,7 @@ def read_meteopgt(file: Path) -> pd.DataFrame:
     df = pd.read_csv(
         file,
         sep=",",
-        skiprows=2,
+        skiprows=N_HEADERS_METEOPGT,
         names=["wind_direction", "wind_speed", "stability", "frequency"],
     )
     # Shift the indexes so they start at 1

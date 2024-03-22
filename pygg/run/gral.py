@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Iterable
 
 from pygg.inputs.in_gral import write_indat_file, GralSimulationParameters
 from pygg.grids import GralGrid
-from pygg.inputs.meteo import read_meteopgt
+from pygg.inputs.meteo import N_HEADERS_METEOPGT, read_meteopgt
 from pygg.run.utils import (
     DaintParameters,
     RunFiles,
@@ -303,6 +303,9 @@ def prepare_daint_runscripts(
             f.write(f"{parameters.building_roughness}\n")
 
         if not parameters.steady_state:
+            # File required for the output 
+            with open(dir_simu / "GRAL_Vert_Conc.txt", "w") as f:
+                pass
             # conc threshold file 
             with open(dir_simu /  "Trans_conc_threshold.txt", "w") as f:
                 f.write(f"{parameters.transient_conc_threshold}")
@@ -314,13 +317,12 @@ def prepare_daint_runscripts(
                     f.write(f"1")
             
             with open(dir_simu / "mettimeseries.dat", "w") as f:
-                # Get the weather data 
-                weather_data = df_weather.loc[weather_start_id]
-                meteo_params = ','.join([
-                    str(weather_data['wind_direction']),
-                    str(weather_data['wind_speed']),
-                    str(weather_data['stability']),
-                ])
+                with open(gramm_files.meteopgt, "r") as f_pgt:
+                    lines = f_pgt.readlines()
+                    # Skip the header
+                    line = lines[weather_start_id + N_HEADERS_METEOPGT]
+                    # 3 first of line 
+                    meteo_params = ','.join(line.split(",")[:3])
                 # Simply simulate the same situation in transient mode
                 for i in range(parameters.transient_n_hours):
                     f.write(f"01.01,{i},{meteo_params}\n")
