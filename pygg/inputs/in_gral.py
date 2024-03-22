@@ -174,6 +174,9 @@ def write_indat_file(
                 " reserved for a Soundplan output format."
             ),
         ),
+        ("normal", "Output format of the concentration files (*.con files)"),
+        ("nokeystroke", "Specify the programm should not wait for a keystroke"),
+
     ]
 
     str_content = "\n".join([f"{value}\t!{comment}" for value, comment in content])
