@@ -320,9 +320,11 @@ def prepare_daint_runscripts(
                 with open(gramm_files.meteopgt, "r") as f_pgt:
                     lines = f_pgt.readlines()
                     # Skip the header
-                    line = lines[weather_start_id + N_HEADERS_METEOPGT]
+                    line = lines[weather_start_id + N_HEADERS_METEOPGT - 1]
                     # 3 first of line 
-                    meteo_params = ','.join(line.split(",")[:3])
+                    direction, velocity, stability = line.split(",")[:3]
+                    # Inverted in the meteo file
+                    meteo_params = f"{velocity},{direction},{stability}"
                 # Simply simulate the same situation in transient mode
                 for i in range(parameters.transient_n_hours):
                     f.write(f"01.01,{i},{meteo_params}\n")
