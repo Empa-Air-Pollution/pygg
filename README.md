@@ -72,7 +72,7 @@ On daint we don't have access to the dotnet SDK required to compile the models, 
 
 1. Install the dotnet SDK on your laptop https://dotnet.microsoft.com/en-us/download. Make sure you install the same version as available on daint.
 2. Clone or download a version from https://github.com/GralDispersionModel/GRAMM
-3. Open the 'src' folder in Visual Studio code
+3. Open the `src` folder in Visual Studio code
 4. Run the build task *self contained exe linux*
     - (Ctrl + Shift + B) and then select the task
     - The tasks are defined in the .vscode/tasks.json file
@@ -162,3 +162,21 @@ In this project we choose to use only the meteogpt.dat file.
 
 But as the previous implementation contained sonic and inputz, we 
 kept the python files inside this reopository.
+
+
+### How to design a model for the worst
+
+This is just a reminder of all the bad design choiced in GRAMM and GRAL.
+
+* Requiring a file to be present in the directory to say if an output should be generated.
+* Having just one letter of difference between the two model names so you don't understand which one we talk about.
+* try catch where the catch doesn't do anything
+* config files that depend on a line number
+* Putting german words in the code 
+-> my favorite variable name is "ZeitschleifeNonSteadyState"
+* Make the code so convoluted that you cannot test only parts of it
+* A documentation that lives separated from your code (ideally you should always build the api documentation from the code)
+* Use the same variable for different things with different meaning based on the execution context 
+* conditional else if that don't end in a else for the default
+* having thousands files for the input data
+-> having two files with almost the same, but one is reversed
