@@ -22,6 +22,12 @@ To use this file the command `pygg.run` can be used:
 python -m pygg.run /path/to/config.yaml
 ```
 
+There is also an additional command with some utilities.
+Run the following command to know more about it: 
+
+```bash
+python -m pygg --help
+```
 
 ### Preprocessing 
 Various inputs are required for running GRAMM and GRAL. 
