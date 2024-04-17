@@ -99,6 +99,8 @@ def read_3d_con(
         we don't need to generate the grid
     """
 
+    gral_dir = Path(gral_dir)
+
     if gral_grid is None:
         # Read from the gral directory
         gral_grid = GralGrid.from_gral_rundir(gral_dir)
