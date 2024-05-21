@@ -15,19 +15,6 @@ export EASYBUILD_PREFIX=/store/empa/em05/easybuild
 
 export ECCODES_DEFINITION_PATH=/apps/dom/UES/jenkins/7.0.UP03/21.09/dom-mc/software/ecCodes/2.23.0-CrayGNU-21.09/share/eccodes/definitions
 
-module load daint-mc
-module load EasyBuild-custom
-
-module load cray-python
-
-module load matplotlib
-module load numpy
-module load ecCodes
-module load PROJ
-
-# easybuilds
-module load GEOS
-module load GDAL
 
 
 source /users/lconstan/gramgral/gg/bin/activate
