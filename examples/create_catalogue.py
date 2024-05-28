@@ -1,6 +1,4 @@
 #%%
-#%load_ext autoreload
-#%autoreload 2
 import logging
 from pathlib import Path
 from datetime import datetime
@@ -12,7 +10,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("pygg.create_catalogue")
 
 carbosense_dir = Path(
-    "/scratch/snx3000/lconstan/carbosense_data/data_for_lionel/20231219_145429_smonitor_icos_cities_data_export.zip"
+    "/store/c2sm/amrs/gg/zurich/measurements_data/20240522_160955_smonitor_icos_cities_data_export.zip"
 )
 carbosense_data = CarbosenseReader(carbosense_dir, metadata=True)
 
@@ -30,10 +28,15 @@ files_of_catalogue = {
 extraction_radiuses = {
     Catalogues.GRAMM_WINDS: 1000,
     Catalogues.GRAL_WINDS: 50,
-    Catalogues.GRAL_CONCS: 50,
+    Catalogues.GRAL_CONCS: 20,
+}
+# How many pixels above and below the height of the sensor to extract
+# If not there, it means we use the height instead
+extraction_heights_pixels = {
+    Catalogues.GRAL_CONCS: 1,
 }
 
-return_cubes = False
+return_cubes = True
 
 #%%
 # no height processes 
@@ -57,6 +60,7 @@ output = generate_catalogue(
     #weather_situations=[1, 9, 100, 1000],
     files_dir=files_of_catalogue[catalogue],
     extraction_radius=extraction_radiuses[catalogue],
+    extraction_heights_pixels=extraction_heights_pixels.get(catalogue, None),
     return_cubes=return_cubes,
     algorithm=Algorithm.INTERPOLATION,
     source_groups=[

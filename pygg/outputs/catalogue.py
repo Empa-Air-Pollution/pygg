@@ -91,10 +91,12 @@ def generate_catalogue(
     catalogue_nc_file: PathLike | None = None,
     files_dir: PathLike | None = None,
     source_groups: list[int] | None = None,
-    extraction_radius: float = 10.0,
-    extraction_height: float = 10.0,
     algorithm: Algorithm = Algorithm.INTERPOLATION,
     return_cubes: bool = False,
+    extraction_radius: float = 10.0,
+    extraction_height: float = 10.0,
+    extraction_heights_pixels: int | None = None,
+    
 ) -> xr.DataArray:
     """Generate the specified catalogue.
 
@@ -115,10 +117,21 @@ def generate_catalogue(
     :arg return_cubes: If True, the function will return a tuple of 2 elements:
         the catalogue and the cubes. The cubes are the 3D fields extracted
         around the stations. This is useful for plotting.
+    
+    Arguments for the extraction of the data around the stations: (when return_cubes=True)
+    :arg extraction_radius: The radius of the cube around the station to extract
+    :arg extraction_height: The height of the cube around the station to extract
+    :arg extraction_heights_pixels: The number of pixels above and below the
+        height of the sensor to extract. If this is given, the `extraction_height`
+        will not be used.
     """
     logger = logging.getLogger(f"pygg.outputs.generate_catalogue.{catalogue}")
 
     run_dir = Path(run_dir)
+
+    if extraction_heights_pixels is not None:
+        assert isinstance(extraction_heights_pixels, int)
+        assert extraction_heights_pixels > 0
 
     # Read files and grids
     if catalogue in GRAL_CATALOGUES:
@@ -424,27 +437,52 @@ def generate_catalogue(
             # Extract a cube of data around the stations
             radiuses = {}
             for site in mapping_station_locations_3d["x"]["process"]:
-                ds_rad = ds.sel(
-                    x=slice(
-                        mapping_station_locations_3d["x"].sel(process=site)
-                        - extraction_radius,
-                        mapping_station_locations_3d["x"].sel(process=site)
-                        + extraction_radius,
-                    ),
-                    y=slice(
-                        mapping_station_locations_3d["y"].sel(process=site)
-                        - extraction_radius,
-                        mapping_station_locations_3d["y"].sel(process=site)
-                        + extraction_radius,
-                    ),
-                    z=slice(
-                        mapping_station_locations_3d["z"].sel(process=site)
-                        - extraction_radius,
-                        mapping_station_locations_3d["z"].sel(process=site)
-                        + extraction_radius,
-                    ),
+                site_x, site_y, site_z = (
+                    mapping_station_locations_3d["x"].sel(process=site),
+                    mapping_station_locations_3d["y"].sel(process=site),
+                    mapping_station_locations_3d["z"].sel(process=site),
                 )
-                radiuses[site.item()] = ds_rad
+                sel_dict = {
+                    "x": slice(site_x - extraction_radius, site_x + extraction_radius),
+                    "y": slice(site_y - extraction_radius, site_y + extraction_radius),
+                    "z": slice(site_z - extraction_height, site_z + extraction_height),
+                }
+                if extraction_heights_pixels is not None:
+                    # Use the pixels above and below the height of the sensor
+                    # to extract the data
+                    site_index_in_slices = np.searchsorted(
+                        grid.slices, site_z
+                    )
+                    start_index, end_index = (
+                        site_index_in_slices - extraction_heights_pixels,
+                        site_index_in_slices + extraction_heights_pixels - 1 ,
+                    )
+                    if start_index <= 0:
+                        start_index = 0
+                        end_index = 2*extraction_heights_pixels - 1
+                    if end_index >= len(grid.slices):
+                        end_index = len(grid.slices) - 1
+                        start_index = len(grid.slices) - 2*extraction_heights_pixels
+                
+                    sel_dict["z"] = slice(
+                        grid.slices[start_index],
+                        grid.slices[end_index],
+                    )
+                ds_rad = ds.sel(**sel_dict)
+                # Reset the cooridnates to integers starting from 0
+                ds_rad_int = ds_rad.assign_coords(
+                    {
+                        "x": np.arange(ds_rad.sizes["x"]),
+                        "y": np.arange(ds_rad.sizes["y"]),
+                        "z": np.arange(ds_rad.sizes["z"]),
+                    }
+                )
+                # Add the information about the coordinates
+                ds_rad_int["x_coordinates"] = (("x"),ds_rad["x"].values)
+                ds_rad_int["y_coordinates"] = (("y"),ds_rad["y"].values)
+                ds_rad_int["z_coordinates"] = (("z"),ds_rad["z"].values)
+
+                radiuses[site.item()] = ds_rad_int
             extracted_cubes[situation] = xr.concat(
                 radiuses.values(),
                 pd.Index(radiuses.keys(), name="process"),
