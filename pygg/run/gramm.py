@@ -142,7 +142,7 @@ def decide_weather_situations(
     df_weather = read_meteopgt(gramm_run_files.meteopgt)
     if len(df_weather) > 9999:
         raise ValueError(
-            "pygg was not planned for more than 99999 weather situations. "
+            "pygg was not planned for more than 9999 weather situations. "
             "Naming of the folders should be adapted."
         )
     already_calculated = list(
