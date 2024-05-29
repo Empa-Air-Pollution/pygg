@@ -48,6 +48,7 @@ class RunFiles:
     dll: Path = field(init=False)
     grid_geb: Path = field(init=False)
     crs_file: Path = field(init=False)
+    meteopgt: Path = field(init=False)
 
     job_file: Path = field(init=False)
     log_file: Path = field(init=False)
