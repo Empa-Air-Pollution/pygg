@@ -14,7 +14,7 @@ from pygg.utils import fields_to_xarray
 # %%
 
 gral_grid = GralGrid.from_geb(
-    "/store/empa/em05/isuter/projects/Zurich_CO2_clean/GRAL.geb"
+    "/store/c2sm/amrs/gg/zurich/Zurich_CO2_clean/GRAL.geb"
 )
 
 # %%
@@ -35,8 +35,9 @@ ds_match2obs
 
 con_fields = {}
 gral_grid.slices = [2, 5, 10, 20, 30, 45, 60, 75, 100]
-print(ds_match2obs['source_group'].values)
-for source_group in list(ds_match2obs['source_group'].values):
+source_groups = list(ds_match2obs['source_group'].values)
+print(source_groups)
+for source_group in source_groups:
 #for source_group in [44, 45]:
     print("processing source group", source_group)
     conc_dir = Path(f"/store/c2sm/amrs/gg/zurich/CO2/SG_{source_group:02d}/")
