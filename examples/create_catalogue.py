@@ -14,7 +14,6 @@ carbosense_dir = Path(
 )
 carbosense_data = CarbosenseReader(carbosense_dir, metadata=True)
 
-catalogue = Catalogues.GRAL_CONCS
 
 catalogues_dir = Path("/store/c2sm/amrs/gg/zurich")
 
@@ -36,34 +35,7 @@ extraction_heights_pixels = {
     Catalogues.GRAL_CONCS: 1,
 }
 
-return_cubes = True
-
-#%%
-# no height processes 
-
-mask_no_height = (carbosense_data.df_processes['height_above_ground_sensor'].isnull() & carbosense_data.df_processes['height_above_ground_measurement'].isnull()) 
-mask_var = carbosense_data.df_processes['variable'].isin(['ws', 'wd', ])
-sites_missing_heights = carbosense_data.df_processes.loc[mask_no_height & mask_var, 'site'].unique()
-logger.warning(f"Sites missing heights wind: {sites_missing_heights}")
-
-# For conc is another var 
-mask_no_height = (carbosense_data.df_processes['height_above_ground_measurement'].isnull())
-mask_var = carbosense_data.df_processes['variable'].isin(['co2_adj_cyl'])
-sites_missing_heights = carbosense_data.df_processes.loc[mask_no_height & mask_var, 'site'].unique()
-logger.warning(f"Sites missing heights concs: {sites_missing_heights}")
-
-#%%
-output = generate_catalogue(
-    catalogue=catalogue,
-    run_dir="/store/c2sm/amrs/gg/zurich/Zurich_CO2_clean",
-    df_processes=carbosense_data.get_df_for_catalogue(catalogue),
-    #weather_situations=[1, 9, 100, 1000],
-    files_dir=files_of_catalogue[catalogue],
-    extraction_radius=extraction_radiuses[catalogue],
-    extraction_heights_pixels=extraction_heights_pixels.get(catalogue, None),
-    return_cubes=return_cubes,
-    algorithm=Algorithm.INTERPOLATION,
-    source_groups=[
+all_source_groups=[
         1,
         6,
         7,
@@ -97,11 +69,68 @@ output = generate_catalogue(
         71,
         72,
         74,
-    ],
+    ]
+
+return_cubes = True
+
+# Extracting catalogue at sites from transient simulation
+trans_sim = False
+
+# define independent variables:
+catalogue = Catalogues.GRAL_CONCS
+source_groups = all_source_groups
+
+# define variables depending on choice of trans_sim:
+if trans_sim:
+    # transient simulation case
+    run_dir = (
+        catalogues_dir / "test_gral_transient_simulation/run_dir_trans_sim"
+    )
+    # for transient simulation: give the folder where the concentration files are saved:
+    files_dir = catalogues_dir / "test_gral_transient_simulation/run_dir_trans_sim/GRAL_00512"
+    # for transient simulation: give the hours instead of weather situations to read correct conc files!
+    # get the number of transient hours from the mettimeseries.dat file:
+    with open(f"{files_dir}/mettimeseries.dat") as file:
+        transient_n_hours = sum(1 for line in file)
+    weather_situations = list(range(1, transient_n_hours + 1))
+    #output directory:
+    dir = Path(catalogues_dir / "test_gral_transient_simulation/extracted_catalogue/") 
+else:
+    # default case
+    run_dir = catalogues_dir / "Zurich_CO2_clean"
+    weather_situations = None
+    files_dir = files_of_catalogue[catalogue]
+    # Output dir must be on scratch as sbatch is not allowed to write on /store
+    dir = Path("/scratch/snx3000/lbernet/carbosense_data/catalogues_at_sites/")
+
+#%%
+# no height processes 
+
+mask_no_height = (carbosense_data.df_processes['height_above_ground_sensor'].isnull() & carbosense_data.df_processes['height_above_ground_measurement'].isnull()) 
+mask_var = carbosense_data.df_processes['variable'].isin(['ws', 'wd', ])
+sites_missing_heights = carbosense_data.df_processes.loc[mask_no_height & mask_var, 'site'].unique()
+logger.warning(f"Sites missing heights wind: {sites_missing_heights}")
+
+# For conc is another var 
+mask_no_height = (carbosense_data.df_processes['height_above_ground_measurement'].isnull())
+mask_var = carbosense_data.df_processes['variable'].isin(['co2_adj_cyl'])
+sites_missing_heights = carbosense_data.df_processes.loc[mask_no_height & mask_var, 'site'].unique()
+logger.warning(f"Sites missing heights concs: {sites_missing_heights}")
+
+#%%
+output = generate_catalogue(
+    catalogue=catalogue,
+    run_dir=run_dir,
+    df_processes=carbosense_data.get_df_for_catalogue(catalogue),
+    weather_situations=weather_situations,
+    files_dir=files_dir,
+    extraction_radius=extraction_radiuses[catalogue],
+    extraction_heights_pixels=extraction_heights_pixels.get(catalogue, None),
+    return_cubes=return_cubes,
+    algorithm=Algorithm.INTERPOLATION,
+    source_groups=source_groups,
 )
 date_str = datetime.now().strftime("%Y%m%d-%H%M%S")
-# Output dir must be on scratch as sbatch is not allowed to write on /store
-dir = Path("/scratch/snx3000/lconstan/")
 start_name = f"{date_str}_catalogue_{catalogue.name}"
 logger.info(f"Output dir is {dir}")
 

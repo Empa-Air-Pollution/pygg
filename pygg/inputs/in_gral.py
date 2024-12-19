@@ -84,6 +84,8 @@ class GralSimulationParameters:
     transient_conc_threshold: float = 0.001
     transient_keep_temporary_files: bool = False
     transient_n_hours: int = 24
+    transient_situations: list[int]|None = None
+    emissions_timeseries: str|None = None
 
     def __post_init__(self):
 

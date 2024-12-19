@@ -62,8 +62,10 @@ def wind_rose(
     ax.set_theta_direction(-1)
     # ax.set_rmax(int(radius + radius / 10))
 
-    # plt.legend(bbox_to_anchor=(1.5, 0.7))
-    ax.legend()
+    ax.legend(bbox_to_anchor=(1.4, 1))
+    fig.subplots_adjust(right=0.85)  
+    #ax.legend()
+    
     return fig, ax
 
 
