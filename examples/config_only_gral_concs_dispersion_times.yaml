@@ -1,0 +1,100 @@
+# Input file for gramm gral model
+# This config will only run the GRAL model and only calculate concentrations, but with a modified disperions time (gral_parameters)
+# This requires that the GRAMM and GRAL model have been previously runned
+# You should put all the input files required in the run directory
+
+# Directory where the simulation is run
+run_dir: /scratch/snx3000/lbernet/gg/test_gral_dispersion_time
+# Optionally define a gral run_dir
+#gral_run_dir: ...  
+
+# Level of logging one of (DEBUG, INFO, WARNING, ERROR, CRITICAL)
+log_level: INFO
+
+# Path to Executables
+dotnet_exe: /apps/empa/dotnet/8.0.203/dotnet
+#gramm_dll: /scratch/snx3000/lconstan/gramm/linux-x64/GRAMM.dll 
+gral_dll: /scratch/snx3000/lconstan/gral/v2311/linux-x64/GRAL.dll
+
+
+# parameters for running on daint
+daint:
+  account: em05
+  #runtime: "24:00:00"
+  runtime: "05:00:00"
+  partition: normal
+  nodes: 1
+
+# Run parameters
+run:
+  model: GRAL
+  # Weather situations to run, if commented, pygg will decided which ones to start
+  # Note: Wheather situations start at 1 not 0 :'( 
+  weather_situations: [42,339,200,921,598]
+  # Number of sbatch jobs to run simultaneoulsy (0 if you want to just prepare)
+  max_jobs: 5
+
+# The parameters that should be regenerated if they are already present
+force_recreate: [
+  #gramm_dir_simu, # Directory where the GRAMM simulations are run (only on the specified weather situations)
+  gral_dir_simu, # Directory where the GRAL simulations are run (only on the specified weather situations)
+  #gramm_grid,
+  #gral_grid,
+  #landuse,
+  #topography,
+  #meteo
+  #emissions,
+  #buildings,
+  #receptors,
+  
+]
+
+# These are things we need to run from a previous run 
+# The folder must contians .wnd .scl files for gram and .gff files for gral
+wind_dir: /store/c2sm/amrs/gg/zurich/wndandscl
+gff_dir: /store/c2sm/amrs/gg/zurich/gff
+geometries_file: /store/empa/em05/isuter/projects/Zurich_CO2_clean/GRAL_geometries.txt
+
+# Grids:
+# You should but the grid files in the run_dir
+
+gramm_grid:
+
+gral_grid:
+  slices: [2,5,10,20,30,45,60,75,100]
+
+# Gral parameters available in GralSimulationParameters
+gral_parameters:
+  dispersion_time: 14400 #3600
+  n_particles: 9998
+
+# The emissions you want to use
+emissions:
+  emiproc_dir: /scratch/snx3000/lconstan/data/vegetation_emissons_10m_groundandheight_landusemap
+
+crs: LV03
+
+receptors:
+  brei:  [691266.04,258081.78, 54.0]
+  hard:  [680914.66,248386.22, 114.0]
+  hard2:  [680893.12,248359.24, 5.8]
+  reck:  [681395.55,253563.31, 4.2]
+  sott:  [546245.36,167441.97, 46.0]
+  zbas:  [678649.65,249359.79, 22.5]
+  zgub:  [681478.17,248432.86, 29.4]
+  zhab:  [681157.20,245288.38, 22.1]
+  zhbr:  [685135.20,248472.04, 1.5]
+  zhhf:  [684578.36,247324.33, 20.4]
+  zhhm:  [681287.25,249577.75, 40.6]
+  zhmi:  [682978.68,250005.94, 35.3]
+  zhrgn:  [682097.71,249940.29, 2.8]
+  zhsf:  [682334.48,247408.38, 48.0]
+  zhui:  [683940.12,250358.63, 29.0]
+  zhwh:  [682717.52,244588.31, 40.6]
+  zjho:  [679220.43,250832.91, 13.46]
+  zsch:  [681943.83,247248.74, 4.15]
+  zsta:  [683143.93,249017.63, 4.15]
+  ztie:  [684636.89,245288.11, 38.8]
+  ztle:  [680192.16,248088.41, 24.0]
+  zubv:  [683037.72,247031.24, 26.5]
+  zue:  [682449.30,247988.84, 3.3]

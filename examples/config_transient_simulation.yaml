@@ -1,0 +1,121 @@
+# Input file for gramm gral model
+# This config file will run GRAL in transient mode for a given series of weather situations (given in transient_situations)
+# This config will only run the GRAL model using transient mode for the concentrations
+
+# Directory where the simulation is run
+run_dir: /scratch/snx3000/lbernet/gg/test_gral_transient_simulation/run_dir_trans_sim 
+# Optionally define a gral run_dir
+#gral_run_dir: ...  
+
+# Level of logging one of (DEBUG, INFO, WARNING, ERROR, CRITICAL)
+log_level: INFO
+
+# Path to Executables
+dotnet_exe: /apps/empa/dotnet/8.0.203/dotnet
+#gramm_dll: /scratch/snx3000/lconstan/gramm/linux-x64/GRAMM.dll 
+gral_dll: /scratch/snx3000/lconstan/gral/v2311/linux-x64/GRAL.dll
+
+# parameters for running on daint
+daint:
+  account: em05
+  runtime: "24:00:00"
+  #runtime: "00:30:00"
+  partition: normal
+  nodes: 1
+  mem: "120GB"
+  email: "leonie.bernet@empa.ch"
+
+# Run parameters
+run:
+  model: GRAL
+  # Weather situations to run, if commented, pygg will decided which ones to start
+  # Note: Wheather situations start at 1 not 0 :'( 
+  weather_situations: [512]
+  # Number of sbatch jobs to run simultaneoulsy (0 if you want to just prepare)
+  max_jobs: 1 
+
+  ## to simulate a whole sequence of weather situations in transient mode (transient simulation): 
+  # - set weather_situations to one single random situation (e.g. 1 or the first situation of my series)
+  # - use only one job (then only one folder is created and everything is run one after another in there)
+  # - set transient_n_hours to the desired length (if not is also fine, it will be adapted)
+  # - set the sequence of desired situations in gral_parameters.transient_situations
+
+gral_parameters: 
+  # Specify the transient mode (for GRAL ONLY) 
+  steady_state: False
+  # If not specified, the steady state mode is used
+  # Different parameters for the transient mode
+  # Number of hours for which the transient mode is runned
+  transient_n_hours: 24 #  Set to the nbr. of hours I want to simulate (24 for 1 day). 
+  # This should correspond to the number of simulated situations, otherwise is also fine 
+  # (itwill be automatically set if transient_situations is given)
+  # A threshold for the concentration to be assumed zero for the next runs 
+  # See Gral doc `Trans_conc_threshold.txt`
+  transient_conc_threshold: 0.001
+  # Temporary files, wheter to store the temporary files of the transient mode 
+  transient_keep_temporary_files: True 
+  transient_situations: [512,498,493,493,488,314,314,314,324,329,339,339,329,329,334,334,339,339,323,527,527,517,517,517] # test: [512,498]
+  #give the path to the Emissions_timeseries.txt file (done e.g. with get_sg_scaling_factor.ipynb)
+  #if not given, use scaling of 1 for each sourcegroup
+  emissions_timeseries: '/scratch/snx3000/lbernet/gg/test_gral_transient_simulation/all_categories/Emissions_timeseries.txt'
+
+# The parameters that should be regenerated if they are already present
+force_recreate: [
+  #gramm_dir_simu, # Directory where the GRAMM simulations are run (only on the specified weather situations)
+  gral_dir_simu, # Directory where the GRAL simulations are run (only on the specified weather situations)
+  #gramm_grid,
+  #gral_grid,
+  #landuse,
+  #topography,
+  #meteo
+  emissions,
+  #buildings,
+  #receptors,
+  
+]
+
+# These are things we need to run from a previous run 
+# The folder must contians .wnd .scl files for gram and .gff files for gral
+wind_dir: /store/c2sm/amrs/gg/zurich/wndandscl
+#gff_dir: /store/c2sm/amrs/gg/zurich/gff
+geometries_file: /store/empa/em05/isuter/projects/Zurich_CO2_clean/GRAL_geometries.txt
+
+# Grids:
+# You should but the grid files in the run_dir
+
+gramm_grid:
+
+gral_grid:
+  slices: [2,5,10,20,30,45,60,75,100]
+
+# The emissions you want to use
+emissions:
+  emiproc_dir: /scratch/snx3000/lbernet/gg/test_gral_transient_simulation/all_categories
+  
+crs: LV03
+
+
+receptors:
+  brei:  [691266.04,258081.78, 54.0]
+  hard:  [680914.66,248386.22, 114.0]
+  hard2:  [680893.12,248359.24, 5.8]
+  reck:  [681395.55,253563.31, 4.2]
+  sott:  [546245.36,167441.97, 46.0]
+  zbas:  [678649.65,249359.79, 22.5]
+  zgub:  [681478.17,248432.86, 29.4]
+  zhab:  [681157.20,245288.38, 22.1]
+  zhbr:  [685135.20,248472.04, 1.5]
+  zhhf:  [684578.36,247324.33, 20.4]
+  zhhm:  [681287.25,249577.75, 40.6]
+  zhmi:  [682978.68,250005.94, 35.3]
+  zhrgn:  [682097.71,249940.29, 2.8]
+  zhsf:  [682334.48,247408.38, 48.0]
+  zhui:  [683940.12,250358.63, 29.0]
+  zhwh:  [682717.52,244588.31, 40.6]
+  zjho:  [679220.43,250832.91, 13.46]
+  zsch:  [681943.83,247248.74, 4.15]
+  zsta:  [683143.93,249017.63, 4.15]
+  ztie:  [684636.89,245288.11, 38.8]
+  ztle:  [680192.16,248088.41, 24.0]
+  zubv:  [683037.72,247031.24, 26.5]
+  zue:  [682449.30,247988.84, 3.3]

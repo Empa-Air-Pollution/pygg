@@ -299,7 +299,7 @@ def generate_catalogue(
         logger.debug(f"{files_dir=}")
         logger.debug(f"{files_extension=}")
         # Use also subfolders  if someone splits the SG or weathers in different dirs
-        for file in Path(files_dir).glob(f"*/*{files_extension}"):
+        for file in Path(files_dir).glob(f"**/*{files_extension}"):
             logger.debug(f"{file=}")
             weather_situation = int(file.stem[:5])
             sg = int(file.stem[7:9])
