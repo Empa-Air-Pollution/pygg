@@ -1,3 +1,8 @@
+"""
+Read in the concentration fields for each source group and weather situation and combine them to get the total concentration field.
+Save the total concentration field then as a raster file.
+"""
+
 # %%
 from pathlib import Path
 from multiprocessing import Pool
@@ -13,16 +18,23 @@ from pygg.utils import fields_to_xarray
 
 # %%
 
-gral_grid = GralGrid.from_geb(
-    "/store/c2sm/amrs/gg/zurich/Zurich_CO2_clean/GRAL.geb"
-)
+data_dir = Path("/store/c2sm/amrs/gg/zurich")
+scratch_dir = Path("/capstor/scratch/cscs/lbernet/GG")
+gral_grid = GralGrid.from_geb(data_dir / "Zurich_CO2_clean/GRAL.geb")
 
 # %%
 # match2obs file
 
-match2obs_file = "/scratch/snx3000/lconstan/match2obs/results_match2obs.nc"
+match2obs_file = scratch_dir / "match2obs/results_match2obs_best_situations_20250113.nc"
 ds_match2obs = xr.load_dataset(match2obs_file, engine="netcdf4")
 
+# restrict to desired time period
+ds_match2obs = ds_match2obs.sel(time=slice("2022-09-01", "2024-08-31"))
+
+# include only source-groups that are used in match2obs (working only after Jan 2025 match2obs output)
+ds_match2obs = ds_match2obs.where(
+    ds_match2obs["included_source_group"] == True, drop=True
+)
 best_siutations = ds_match2obs["weather_situation"]  # Get the best situation
 ranks = len(ds_match2obs["rank"])
 unique_siutations, counts = np.unique(
@@ -35,12 +47,12 @@ ds_match2obs
 
 con_fields = {}
 gral_grid.slices = [2, 5, 10, 20, 30, 45, 60, 75, 100]
-source_groups = list(ds_match2obs['source_group'].values)
+source_groups = list(ds_match2obs["source_group"].values)
 print(source_groups)
 for source_group in source_groups:
-#for source_group in [44, 45]:
+    # for source_group in [44, 45]:
     print("processing source group", source_group)
-    conc_dir = Path(f"/store/c2sm/amrs/gg/zurich/CO2/SG_{source_group:02d}/")
+    conc_dir = Path(data_dir / f"CO2/SG_{source_group:02d}/")
 
     def read_con_file_wrapper(situation, gral_grid):
         return read_3d_con(
@@ -55,6 +67,9 @@ for source_group in source_groups:
         ds_match2obs["activity_of_source_group"].sel(source_group=source_group).values
     )
     time_factors = ds_match2obs["scaling_factors"].sel(category=activity)
+    if "source_group" in ds_match2obs["scaling_factors"].coords:
+        # earlier match2obs output does not have source_group as a coordinate
+        time_factors = time_factors.sel(source_group=source_group)
     not_nan_times = ~np.isnan(time_factors)
     # how to scale the weather situations
     scaling_factors = (
@@ -79,10 +94,9 @@ for source_group in source_groups:
             partial(read_con_file_wrapper, gral_grid=gral_grid), unique_siutations
         )
 
-    
     global_field = np.zeros_like(conc_fields[0])
     for field, weigth in zip(conc_fields, situation_scalings):
-        global_field += field * weigth 
+        global_field += field * weigth
 
     con_fields[source_group] = (
         fields_to_xarray({"conc": global_field}, gral_grid, z_axis=gral_grid.slices)
@@ -108,6 +122,6 @@ conc_ds = conc_ds.rio.write_crs("LV03")
 conc_ds["conc"].to_netcdf(f"/scratch/snx3000/lconstan/match2obs/conc_map/conc_3d.nc")
 
 
-#%%
+# %%
 
 # %%
