@@ -25,7 +25,9 @@ gral_grid = GralGrid.from_geb(data_dir / "Zurich_CO2_clean/GRAL.geb")
 # %%
 # match2obs file
 
-match2obs_file = scratch_dir / "match2obs/results_match2obs_best_situations_20250113.nc"
+match2obs_file = (
+    data_dir / "match2obs/results_match2obs_best_situations_noUEB_20250210.nc.nc"
+)
 ds_match2obs = xr.load_dataset(match2obs_file, engine="netcdf4")
 
 # restrict to desired time period
@@ -50,7 +52,7 @@ gral_grid.slices = [2, 5, 10, 20, 30, 45, 60, 75, 100]
 source_groups = list(ds_match2obs["source_group"].values)
 print(source_groups)
 for source_group in source_groups:
-    # for source_group in [44, 45]:
+    # for source_group in [61,62]: # only human respiration, for testing
     print("processing source group", source_group)
     conc_dir = Path(data_dir / f"CO2/SG_{source_group:02d}/")
 
@@ -119,7 +121,7 @@ conc_ds = conc_ds.rio.write_crs("LV03")
 
 # %%
 # SAve as a raster
-conc_ds["conc"].to_netcdf(f"/scratch/snx3000/lconstan/match2obs/conc_map/conc_3d.nc")
+conc_ds["conc"].to_netcdf(scratch_dir / "match2obs/conc_map/conc_3d.nc")
 
 
 # %%
