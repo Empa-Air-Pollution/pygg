@@ -89,7 +89,7 @@ On daint we don't have access to the dotnet SDK required to compile the models, 
 
 ### Installing GRAL
 
-Proceed in the same as for GRAMM. Note that the code is hosted on another repository.
+Proceed in the same as for GRAMM. Note that the code is hosted at https://github.com/GralDispersionModel/GRAL .
 
 ## Postprocessing 
 
