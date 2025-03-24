@@ -66,13 +66,17 @@ Run the following command in the root directory of the repository:
 pip install -e .
 ```
 
-### Dotnet on Piz Daint
+### Dotnet on CSCS
 
 To run the model on a Linux system, a dotnet framework needs to be installed.
-We have a version of dotnet on Piz Daint at CSCS (/apps/empa/dotnet), which was installed by CSCS technical staff upon request by Empa: 
+We have a version of dotnet on CSCS filesystem
+`/capstor/store/cscs/empa/em00/apps/dotnet/`,
+which was installed by the Empa scientific IT: 
 Contact: Edoardo Baldi
 
-On daint we don't have access to the dotnet SDK required to compile the models, so we need to build them on our personal laptops and then copy them to daint.
+You also need to be added to the CSCS user groups `em00` (
+
+On CSCS computers we don't have access to the dotnet SDK required to compile the models, so we need to build a self contained executable on our personal laptops and then copy them to cscs computers.
 
 ### Installing GRAMM
 
@@ -84,8 +88,8 @@ On daint we don't have access to the dotnet SDK required to compile the models, 
     - The tasks are defined in the .vscode/tasks.json file
 5. Copy the the full folder with the executable to daint
     - executables are found in subfolders of bin/Release/
-    - you can adapt the following command `scp -r path_from_your_computer/bin/Release/net6.0/linux-x64 daint:path_on_daint`
-
+    - you can adapt the following command `scp -r path_from_your_computer/bin/Release/net6.0/linux-x64 computer:path_on_remotecomputer`
+    - In general we use: `/capstor/store/cscs/c2sm/amrs/gg/executables/gral/`
 
 ### Installing GRAL
 
