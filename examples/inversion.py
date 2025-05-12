@@ -4,7 +4,10 @@ import datetime
 import numpy as np
 
 
-def run_inversion(obs, sim, time1, time2, station_err, emission_err, time_dependent_x = False, optimize_background = False, is_background_category = None):
+def run_inversion(obs, sim, time1, time2, station_err, emission_err, 
+    time_dependent_x = False, 
+    optimize_background = False, 
+    is_background_category = None):
     """Algorithm for the inversion of the emissions using the Kalman filter
     obs: observed data, already selected for desired optimization period, xarray with time and site coordinates
     sim: simulated data, already selected for desired optimization period, xarray with time, site and category coordinates
@@ -12,8 +15,10 @@ def run_inversion(obs, sim, time1, time2, station_err, emission_err, time_depend
     time2: end time for the inversion
     station_err : array with the uncertainty of the stations, one value for each site(not yet squared)
     emission_err: Squared uncertainty of the emissions
+    times_x: DataFrame with the time steps of the state vector x, e.g. for each day of the year. If time_dependent_x is False, this should be the same as the time steps of the observations.
     time_dependent_x: If True, the state vector x is time dependent (e.g. for each day of the year), otherwise it is not (e.g. optimize 1 value for each week). 
                         Note that for the weekly optimization, one has to loop through the weeks outside of this function.
+    more_x_than_obs: If True, the state vector x is larger than the number of y (e.g. optimize for 3h time steps, but only have 1 mean afternoon observation/simulation per day).
     optimize_background: If True, the off-diagonal elements of the covariance matrix B are adapted for background-categories
     is_background_category: Array with boolean values, True if the category is a background category, False otherwise
     """
