@@ -5,9 +5,12 @@ import numpy as np
 
 
 def run_inversion(obs, sim, time1, time2, station_err, emission_err, 
-    time_dependent_x = False, 
+    time_dependent_x = False,
+    time_dependent_station_err = False,
     optimize_background = False, 
-    is_background_category = None):
+    include_prior_correlation = False,
+    is_background_category = None,
+    tau = 1 ):
     """Algorithm for the inversion of the emissions using the Kalman filter
     obs: observed data, already selected for desired optimization period, xarray with time and site coordinates
     sim: simulated data, already selected for desired optimization period, xarray with time, site and category coordinates
@@ -15,12 +18,12 @@ def run_inversion(obs, sim, time1, time2, station_err, emission_err,
     time2: end time for the inversion
     station_err : array with the uncertainty of the stations, one value for each site(not yet squared)
     emission_err: Squared uncertainty of the emissions
-    times_x: DataFrame with the time steps of the state vector x, e.g. for each day of the year. If time_dependent_x is False, this should be the same as the time steps of the observations.
-    time_dependent_x: If True, the state vector x is time dependent (e.g. for each day of the year), otherwise it is not (e.g. optimize 1 value for each week). 
-                        Note that for the weekly optimization, one has to loop through the weeks outside of this function.
-    more_x_than_obs: If True, the state vector x is larger than the number of y (e.g. optimize for 3h time steps, but only have 1 mean afternoon observation/simulation per day).
-    optimize_background: If True, the off-diagonal elements of the covariance matrix B are adapted for background-categories
+    time_dependent_x: If True, the state vector x is time-dependent (e.g. for each day of the year)
+    time_dependent_station_err: If True, the station error is time-dependent (e.g. for each month)
+    include_prior_correlation: If True, the off-diagonal elements of the covariance matrix B are adapted for all time steps (for each category)
+    optimize_background: If True, the off-diagonal elements of the covariance matrix B are adapted for background-categories only (not really useful, but in case that required)
     is_background_category: Array with boolean values, True if the category is a background category, False otherwise
+    tau : 1 # correlation lenghts in days
     """
 
     # Get the dimensions
@@ -56,6 +59,7 @@ def run_inversion(obs, sim, time1, time2, station_err, emission_err,
                     H[s * nbr_times + t, c * nbr_times + t] = sim[c, t, s] # categories and time vs. site and time
 
     else:
+        # case 2: no time-dependency in the state vector, just categories
         # make a matrix with all sites and times stacked one after the other, for all categories as columns:
         ds_H = sim.stack(all_sites_and_times=("site", "time")).T
         H = ds_H.values  # n x m matrix
@@ -84,9 +88,12 @@ def run_inversion(obs, sim, time1, time2, station_err, emission_err,
 
     # Get a vector with repeated crmse for each station and time step.
     # For each station, use a constant crmse for all time steps
-    errs_per_time_and_site = np.stack(
-        [np.repeat(r, len(obs.time)) for r in station_err], axis=0
-    ).flatten()[mask_nan]  #  m x m matrix with m = len(time)xlen(sites), mask station and times with nan
+    if time_dependent_station_err:
+        # different errors for different months, need to adapt
+    else:
+        errs_per_time_and_site = np.stack(
+            [np.repeat(r, len(obs.time)) for r in station_err], axis=0
+        ).flatten()[mask_nan]  #  m x m matrix with m = len(time)xlen(sites), mask station and times with nan
 
     # The matrix should have for each station the crmse of that station (same for each time step)
     R = np.diag(np.ones(H.shape[0]) * errs_per_time_and_site**2)
@@ -96,21 +103,52 @@ def run_inversion(obs, sim, time1, time2, station_err, emission_err,
     ## ---------------- B ----------------------##
     # Define the emission uncertainty error covariance matrix B (apriori error covariance matrix S_a)
     B = np.diag(emission_err)
-    if optimize_background:
+    if include_prior_correlation or optimize_background:
         # set the off-diagonal elements of the covariance matrix B
-        for i in range(B.shape[0]):
-            for j in range(B.shape[1]):
-                if is_background_category[i] == False or is_background_category[j] == False: 
-                    # only adapt the elements for the background, not for other categories
-                    continue
-                else:
-                    if i == j:
-                        #B[i, j] = 0.01**2 # diagonal elements (should already be set before)
-                        continue
+        # Be sure to only consider correlations within each category-block
+        block_size = B.shape[0] // nbr_categories
+
+        for block in range(nbr_categories): # for each category block
+            start = block * block_size
+            end = start + block_size
+            for i in range(start, end):
+                for j in range(start, end):
+                    if optimize_background and (is_background_category[i] == False or is_background_category[j] == False): 
+                            # only adapt the elements for the background, not for other categories
+                            continue
                     else:
-                        dT = abs(i-j) # time difference in days
-                        tau = 1 # correlation lenghts in days
-                        B[i, j] = B[i,i] * B[j,j] * np.exp(-dT/tau) # off-diagonal elements
+                        if i == j:
+                            #B[i, j] = 0.01**2 # diagonal elements (should already be set before)
+                            continue
+                        else:
+                            dT = abs(i-j) # time difference in days
+                            B[i, j] = B[i,i] * B[j,j] * np.exp(-dT/tau) # off-diagonal elements
+        
+        # # faster version (should be the same)
+        # for block in range(nbr_categories):  # for each category block
+        #     start = block * block_size
+        #     end = start + block_size
+        #     indices = np.arange(start, end)
+            
+        #     if optimize_background and (is_background_category[i] == False or is_background_category[j] == False): 
+        #             # only adapt the elements for the background, not for other categories
+        #             continue
+        #     else:
+        #         #mask = np.ones((block_size, block_size), dtype=bool)
+            
+        #         dT = np.abs(indices[:, None] - indices[None, :])
+        #         B_block = B[start:end, start:end]
+
+        #         mask = np.ones((B_block.shape[0],B_block.shape[1]), dtype=bool)
+        #         np.fill_diagonal(mask, False) # set all diagonals to False, to only adapt off_diagonal elements
+
+        #         # Calculate the off-diagonal elements using np.outer
+        #         full_correl = (B_block.diagonal() * B_block.diagonal()) * np.exp(-dT/tau)
+                
+        #         # Apply the mask to off-diagonal elements only
+        #         #mask_off_diag = mask & (np.eye(block_size) == 0)
+        #         B_block[mask] = full_correl[mask]
+        #         B[start:end, start:end] = B_block
 
     ## ---------------- Kalman filter ----------------------##
     ## Apply the Kalman filter
@@ -128,4 +166,4 @@ def run_inversion(obs, sim, time1, time2, station_err, emission_err,
     # State covariance matrix:
     P = (np.eye(H.shape[1]) - K @ H) @ B
 
-    return x, K, P
+    return x, K, P, y_obs, H, R, B
