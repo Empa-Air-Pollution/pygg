@@ -16,7 +16,8 @@ def run_inversion(obs, sim, time1, time2, station_err, emission_err,
     sim: simulated data, already selected for desired optimization period, xarray with time, site and category coordinates
     time1: start time for the inversion
     time2: end time for the inversion
-    station_err : array with the uncertainty of the stations, one value for each site(not yet squared)
+    station_err : array with the uncertainty of the stations, one value for each site(not yet squared). 
+                  If time_dependent_station_err = True, it should be a dataset containing a different error per month. 
     emission_err: Squared uncertainty of the emissions
     time_dependent_x: If True, the state vector x is time-dependent (e.g. for each day of the year)
     time_dependent_station_err: If True, the station error is time-dependent (e.g. for each month)
@@ -89,7 +90,8 @@ def run_inversion(obs, sim, time1, time2, station_err, emission_err,
     # Get a vector with repeated crmse for each station and time step.
     # For each station, use a constant crmse for all time steps
     if time_dependent_station_err:
-        # different errors for different months, need to adapt
+        # Construct the array with repeated site errors depending on the month
+        errs_per_time_and_site = construct_monthly_site_error_array(station_err, obs)[mask_nan] 
     else:
         errs_per_time_and_site = np.stack(
             [np.repeat(r, len(obs.time)) for r in station_err], axis=0
@@ -167,3 +169,40 @@ def run_inversion(obs, sim, time1, time2, station_err, emission_err,
     P = (np.eye(H.shape[1]) - K @ H) @ B
 
     return x, K, P, y_obs, H, R, B
+
+
+    
+
+def construct_monthly_site_error_array(site_error, obs):
+    '''
+    # Function to construct the array with repeated site errors for different months
+    '''
+    # Get the number of sites and time steps
+    num_sites = len(obs.site)
+    num_time_steps = len(obs.time)
+    
+    # Initialize an empty list to store the repeated site errors
+    repeated_site_errors = []
+    
+    # Iterate over each site
+    for site in obs.site.values:
+        
+        # Create an array to store the repeated site error for the current site
+        repeated_site_err = np.zeros(num_time_steps)
+        
+        # Iterate over each time step
+        for i in range(num_time_steps):
+            # Get the month for the current time step
+            month = obs.time.dt.month.values[i]
+            
+            # Get the site error for the current month
+            repeated_site_err[i] = site_error.sel(site=site, month=month).values
+        
+        # Append the repeated site error to the list
+        repeated_site_errors.append(repeated_site_err)
+    
+    # Flatten the list of repeated site errors into a single array
+    repeated_site_errors_array = np.concatenate(repeated_site_errors)
+    
+    return repeated_site_errors_array
+
