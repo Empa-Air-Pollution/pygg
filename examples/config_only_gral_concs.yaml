@@ -4,7 +4,7 @@
 # You should put all the input files required in the run directory
 
 # Directory where the simulation is run
-run_dir: /scratch/snx3000/lconstan/gral/vegetation_zh/run_dir
+run_dir: /capstor/scratch/cscs/lbernet/GG/GRAL_runs/test_202503
 # Optionally define a gral run_dir
 #gral_run_dir: ...  
 
@@ -12,9 +12,9 @@ run_dir: /scratch/snx3000/lconstan/gral/vegetation_zh/run_dir
 log_level: INFO
 
 # Path to Executables
-dotnet_exe: /apps/empa/dotnet/6.0.6/dotnet
-gramm_dll: /scratch/snx3000/lconstan/gramm/linux-x64/GRAMM.dll 
-gral_dll: /scratch/snx3000/lconstan/gral/linux-x64/GRAL.dll
+dotnet_exe: /capstor/store/cscs/empa/em00/apps/dotnet/8.0.14
+gramm_dll: /scratch/snx3000/lconstan/gramm/linux-x64/GRAMM.dll #?
+gral_dll: /scratch/snx3000/lconstan/gral/linux-x64/GRAL.dll #?
 
 # parameters for running on daint
 daint:
@@ -50,9 +50,9 @@ force_recreate: [
 
 # These are things we need to run from a previous run 
 # The folder must contians .wnd .scl files for gram and .gff files for gral
-wind_dir: /store/c2sm/amrs/gg/zurich/wndandscl
-gff_dir: /store/c2sm/amrs/gg/zurich/gff
-geometries_file: /store/empa/em05/isuter/projects/Zurich_CO2_clean/GRAL_geometries.txt
+wind_dir: /capstor/store/cscs/c2sm/amrs/gg/zurich/wndandscl
+gff_dir: /capstor/store/cscs/c2sm/amrs/gg/zurich/gff
+geometries_file: /capstor/store/cscs/c2sm/amrs/gg/zurich/Zurich_CO2_clean/GRAL_geometries.txt
 
 # Grids:
 # You should but the grid files in the run_dir
@@ -64,7 +64,7 @@ gral_grid:
 
 # The emissions you want to use
 emissions:
-  emiproc_dir: /scratch/snx3000/lconstan/data/vegetation_emissons_10m_groundandheight_landusemap
+  emiproc_dir: /capstor/store/cscs/c2sm/amrs/gg/emissions/vegetation_emissons_10m_groundandheight_landusemap
 
 crs: LV03
 

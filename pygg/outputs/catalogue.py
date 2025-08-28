@@ -14,6 +14,7 @@ the data for concentration is a 3-D array of dimensions:
 (n_stations, n_weather_situations, n_sourcegroups)
 
 """
+
 from __future__ import annotations
 from enum import Enum, auto
 import logging
@@ -38,7 +39,13 @@ from pygg.run.gral import GralRunFiles
 from pygg.load.ggeom import read_ggeom_asc
 
 from pygg.outputs.utils import extract_at_stations, get_mask_stations_in_grid_bound
-from pygg.outputs.wind import available_wind_fields, read_wind_gff, read_wind_wnd, load_part_of_gral, load_gff_bytes
+from pygg.outputs.wind import (
+    available_wind_fields,
+    read_wind_gff,
+    read_wind_wnd,
+    load_part_of_gral,
+    load_gff_bytes,
+)
 
 from pygg.inputs.meteo import read_meteopgt
 from pygg.outputs.concentrations import read_3d_con
@@ -96,7 +103,6 @@ def generate_catalogue(
     extraction_radius: float = 10.0,
     extraction_height: float = 10.0,
     extraction_heights_pixels: int | None = None,
-    
 ) -> xr.DataArray:
     """Generate the specified catalogue.
 
@@ -117,7 +123,7 @@ def generate_catalogue(
     :arg return_cubes: If True, the function will return a tuple of 2 elements:
         the catalogue and the cubes. The cubes are the 3D fields extracted
         around the stations. This is useful for plotting.
-    
+
     Arguments for the extraction of the data around the stations: (when return_cubes=True)
     :arg extraction_radius: The radius of the cube around the station to extract
     :arg extraction_height: The height of the cube around the station to extract
@@ -317,8 +323,8 @@ def generate_catalogue(
 
         if catalogue == Catalogues.GRAL_WINDS:
 
-            #u, v, w = read_wind_gff(dict_files[situation])
-            #ds = fields_to_xarray({"U": u, "V": v, "W": w}, grid, use_cell_edges=True)
+            # u, v, w = read_wind_gff(dict_files[situation])
+            # ds = fields_to_xarray({"U": u, "V": v, "W": w}, grid, use_cell_edges=True)
 
             byte_list = load_gff_bytes(dict_files[situation])
 
@@ -326,16 +332,13 @@ def generate_catalogue(
                 load_part_of_gral(
                     wind_bytes=byte_list,
                     gral_grid=grid,
-                    extraction_center=(x,y,z),
+                    extraction_center=(x, y, z),
                     extraction_radius=extraction_radius,
                     extraction_height=extraction_height,
                 )
-                for x,y,z in zip(x.loc[mask], y.loc[mask], z)
+                for x, y, z in zip(x.loc[mask], y.loc[mask], z)
             ]
             ds = xr.merge(dss)
-
-            
-
 
         elif catalogue == Catalogues.GRAMM_WINDS:
             wnd_file = dict_files[situation]
@@ -361,9 +364,7 @@ def generate_catalogue(
                         gral_grid=grid,
                     )
                 except Exception as e:
-                    logger.error(
-                        f"Error when reading {dict_files[situation][sg]}: {e}"
-                    )
+                    logger.error(f"Error when reading {dict_files[situation][sg]}: {e}")
                     continue
                 da_sgs[sg] = con_field
             # Merget the ds
@@ -450,20 +451,19 @@ def generate_catalogue(
                 if extraction_heights_pixels is not None:
                     # Use the pixels above and below the height of the sensor
                     # to extract the data
-                    site_index_in_slices = np.searchsorted(
-                        grid.slices, site_z
-                    )
+                    site_index_in_slices = np.searchsorted(grid.slices, site_z)
                     start_index, end_index = (
                         site_index_in_slices - extraction_heights_pixels,
-                        site_index_in_slices + extraction_heights_pixels - 1 ,
+                        site_index_in_slices + extraction_heights_pixels - 1,
                     )
                     if start_index <= 0:
                         start_index = 0
-                        end_index = 2*extraction_heights_pixels - 1
+                        end_index = 2 * extraction_heights_pixels - 1
                     if end_index >= len(grid.slices):
                         end_index = len(grid.slices) - 1
-                        start_index = len(grid.slices) - 2*extraction_heights_pixels
-                
+                        start_index = len(grid.slices) - 2 * extraction_heights_pixels
+                        if start_index < 0:
+                            start_index = 0
                     sel_dict["z"] = slice(
                         grid.slices[start_index],
                         grid.slices[end_index],
@@ -478,9 +478,9 @@ def generate_catalogue(
                     }
                 )
                 # Add the information about the coordinates
-                ds_rad_int["x_coordinates"] = (("x"),ds_rad["x"].values)
-                ds_rad_int["y_coordinates"] = (("y"),ds_rad["y"].values)
-                ds_rad_int["z_coordinates"] = (("z"),ds_rad["z"].values)
+                ds_rad_int["x_coordinates"] = (("x"), ds_rad["x"].values)
+                ds_rad_int["y_coordinates"] = (("y"), ds_rad["y"].values)
+                ds_rad_int["z_coordinates"] = (("z"), ds_rad["z"].values)
 
                 radiuses[site.item()] = ds_rad_int
             extracted_cubes[situation] = xr.concat(

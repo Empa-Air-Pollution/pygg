@@ -9,7 +9,7 @@ run_dir: /scratch/snx3000/lconstan/gramm_gral2
 log_level: DEBUG
 
 # Path to Executables
-dotnet_exe: /apps/empa/dotnet/6.0.6/dotnet
+dotnet_exe: /capstor/store/cscs/empa/em00/apps/dotnet/8.0.14
 gramm_dll: /scratch/snx3000/lconstan/gramm/linux-x64/GRAMM.dll 
 gral_dll: /scratch/snx3000/lconstan/gral/GRAL.dll
 
