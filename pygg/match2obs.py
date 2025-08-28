@@ -6,9 +6,10 @@ base on weather observations.
 Problems is that we have biases sometimes in the data.
 
 The match 2 obs was initally described in the paper, section 2.2
-https://www.sciencedirect.com/science/article/pii/S1352231017301620?via%3Dihub 
+https://www.sciencedirect.com/science/article/pii/S1352231017301620?via%3Dihub
 
 """
+
 from __future__ import annotations
 from enum import Enum
 from typing import Any
@@ -282,6 +283,42 @@ def get_mask_invalid_wind(
     )
     # Combine the two conditions
     return (average_wind < da_windmin) | (average_wind > da_windmax)
+
+
+def get_mask_invalid_stability(
+    ds_obs: xr.Dataset, df_meteopgt: pd.DataFrame, distance: int = 0
+) -> xr.Dataset:
+    """Filter the scores where the stability class is not valid.
+
+    Where the observed stability class does not correspond to the one
+    from the stability class allowed by the Pasquill Gifford classes.
+    """
+
+    # Mean over stations
+    stability_letter = ds_obs["stability_letter"]
+    # Make a mask where the stability letter is invalid compared to the meteopgt
+    # Use broadcasting for xarray
+    da_stability = xr.DataArray(
+        df_meteopgt["stability_letter"].to_numpy(),
+        dims=["weather_situation"],
+    )
+    # Combine the two conditions
+    if distance == 0:
+        mask = stability_letter != da_stability
+    else:
+        letters = ["A", "B", "C", "D", "E", "F", "G"]
+        letter_to_value = np.vectorize(
+            lambda x: letters.index(x) if x in letters else -100
+        )
+        letter_to_value_ds = lambda x: xr.apply_ufunc(
+            letter_to_value, x
+        )
+        difference = np.abs(
+            letter_to_value_ds(stability_letter) - letter_to_value_ds(da_stability)
+        )
+        mask = difference > distance
+
+    return mask & (stability_letter != "U")
 
 
 def get_best_weather_situations(

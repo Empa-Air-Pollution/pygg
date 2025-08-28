@@ -1,3 +1,4 @@
+from os import PathLike
 import pandas as pd
 import numpy as np
 from enum import Enum, auto
@@ -18,7 +19,7 @@ z0 = 0.5  # roughness length
 classes = ["A", "B", "C", "D", "E", "F", "G", "U"]
 
 
-def calculate_stability_class(obukov_length: np.ndarray, method: Method) -> np.ndarray:
+def calculate_stability_letter(obukov_length: np.ndarray, method: Method) -> np.ndarray:
     stability = np.full(obukov_length.shape, "A", dtype="<U1")
 
     if method == Method.PASQUILL_GIFFORD:
@@ -50,9 +51,8 @@ def calculate_stability_class(obukov_length: np.ndarray, method: Method) -> np.n
     return stability
 
 
-def stability_from_eddyflux(
-    eddyflux_file: str,
-    method: Method,
+def load_eddy_flux_file(
+    eddyflux_file: PathLike,
     quality: int = 0,
 ) -> pd.DataFrame:
     """
@@ -64,7 +64,6 @@ def stability_from_eddyflux(
     )
     df.loc[df["qc_H"] > quality, "L"] = np.nan
     df = df.set_index("timeseries").resample("h").mean()
-    df["stability_class"] = calculate_stability_class(df["L"].values, method=method)
     return df
 
 
@@ -76,7 +75,10 @@ if __name__ == "__main__":
 
     file = "/capstor/store/cscs/c2sm/amrs/gg/zurich/flux_hardau/Hardau_Flux_data_2025_08_from_stavros.csv"
 
-    df = stability_from_eddyflux(file, method=Method.PHOENICS, quality=1)
+    df = load_eddy_flux_file(file, quality=1)
+    df["stability_class"] = calculate_stability_letter(
+        df["L"].values, method=Method.PHOENICS
+    )
 
     # Get the season
     df["season"] = df.index.month % 12 // 3
