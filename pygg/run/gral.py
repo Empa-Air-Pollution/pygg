@@ -80,6 +80,8 @@ class GralRunFiles(RunFiles):
 
         self.receptors = self.run_dir / "Receptor.dat"
 
+        self.vegetation = self.run_dir / "vegetation.dat"
+
         if self.gff_dir is not None:
             self.gff_dir = Path(self.gff_dir)
         if self.geometries_file is not None:

@@ -1,7 +1,7 @@
 # Input file for gramm gral model
 
 # Directory where the simulation is run
-run_dir: /scratch/snx3000/lconstan/gramm_gral2 
+run_dir: /capstor/scratch/cscs/lconstan/gg/run_dir_test_vege
 # Optionally define a gral run_dir
 #gral_run_dir: ...  
 
@@ -89,7 +89,8 @@ gral_parameters:
 # Topography data
 topography:
   # Directory where ASTER TIF files are stored
-  aster_dir: /store/empa/em05/isuter/projects/gg/data/topography/ 
+  # Works also if you have tif files from other sources
+  tifs_dir: /capstor/store/cscs/c2sm/amrs/gg/zurich/topography/swissalti3d_2m
   # Number of cells to smooth the border of the domain
   smoothed_border_cells: 6
 
@@ -100,7 +101,7 @@ buildings:
 # Land use data 
 landuse:
   # CORINE TIF file
-  corine_tif: /store/empa/em05/isuter/projects/gg/data/landuse/g100_06.tif 
+  corine_tif: /capstor/store/cscs/c2sm/amrs/gg/zurich/landuse/corine/u2018_clc2018_v2020_20u1_raster100m/DATA/U2018_CLC2018_V2020_20u1.tif
 
 # Emission data
 # Emissions are generated separately using emiproc package
@@ -117,3 +118,9 @@ meteo:
   #sector_angle:  9.0
   #windclasses:  [0.25, 0.75, 1.5, 2.5, 4.0, 5.5, 7.0],
 
+vegetation:
+  raster_file: /capstor/store/cscs/c2sm/amrs/gg/zurich/vegetation/veg_height_model/landesforstinventar-vegetationshoehenmodell_stereo_2022_2056.tif
+  parameters:
+    trunk_height_percentage: 10
+    leavearea_density_trunk: 0.1
+    leavearea_density_crown: 1.25

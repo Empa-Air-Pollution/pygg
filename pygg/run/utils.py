@@ -47,6 +47,7 @@ class RunFiles:
 
     dll: Path = field(init=False)
     grid_geb: Path = field(init=False)
+    grid_shp: Path = field(init=False)
     crs_file: Path = field(init=False)
     meteopgt: Path = field(init=False)
 
@@ -60,6 +61,9 @@ class RunFiles:
             raise ValueError("run_dir is None")
         self.run_dir = Path(self.run_dir)
         self.crs_file = self.run_dir / "crs.txt"
+        self.shape_dir = self.run_dir / "shape_files"
+        self.shape_dir.mkdir(exist_ok=True)
+        self.grid_shp = self.shape_dir / f"{self.model.value}.shp"
 
         self.catalogue_nc = self.run_dir / "catalogue.nc"
         self.meteopgt = self.run_dir / "meteopgt.all"

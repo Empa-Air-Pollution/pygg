@@ -185,7 +185,7 @@ def prepare_daint_runscripts(
     :arg overwrite: If True, the runscripts will be overwritten if they already exist.
     :arg runtime: The runtime of the jobs.
     :arg partition: The partition on daint to which the jobs should be submitted.
-    :arg aster_dir: The directory where the ASTER data is stored.
+    :arg tifs_dir: The directory where the ASTER data is stored.
     :arg start_jobs: If True, the jobs will be submitted after the runscripts are created.
         Otherwise, the runscripts will be created but not submitted.
 

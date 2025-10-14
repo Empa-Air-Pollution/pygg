@@ -5,6 +5,8 @@ import logging
 from pathlib import Path
 from typing import Any
 import rioxarray 
+import shapely
+import geopandas as gpd
 
 from pygg.grids import GralGrid, GrammGrid
 from pygg.run.gral import GralRunFiles
@@ -12,7 +14,7 @@ from pygg.run.gramm import GrammRunFiles
 from pygg.inputs.corine import load_corine_data
 from pygg.inputs.landuse import landuse_to_asc_file
 from pygg.inputs.ggeom import write_ggeom_file
-from pygg.inputs.aster import load_aster_data
+from pygg.inputs.aster import load_topo_data
 
 logger = logging.getLogger("pygg.run.prepare_files")
 
@@ -61,6 +63,14 @@ def prepare_grids(
         # Add the parameters that are not stored in the geb file
         gral_grid.slices = gral_grid_kwargs["slices"]
 
+    # Save the grid bounds as shp files for visualization
+    for grid, grid_runfiles in zip(
+        [gramm_grid, gral_grid], [gramm_runfiles, gral_runfiles]
+    ):
+        bounds = shapely.box(*grid.bounds)
+        gdf = gpd.GeoSeries([bounds], crs=grid.crs)
+        gdf.to_file(grid_runfiles.grid_shp)
+    
 
     return gramm_grid, gral_grid
 
@@ -93,7 +103,7 @@ def prepare_landuse(
 
 
 def prepare_ggeom(
-    aster_dir: Path,
+    tifs_dir: Path,
     gramm_runfiles: GrammRunFiles,
     gramm_grid: GrammGrid,
     force_recreate: bool = False,
@@ -102,7 +112,7 @@ def prepare_ggeom(
     if not gramm_runfiles.ggeom.is_file() or force_recreate:
         logger.debug(f"{gramm_runfiles.ggeom=}, {force_recreate=}")
         logger.info("Creating the ggeom file")
-        aster_data = load_aster_data(aster_dir=aster_dir, grid=gramm_grid)
+        aster_data = load_topo_data(tifs_dir=tifs_dir, grid=gramm_grid)
         aster_data.to_netcdf(gramm_runfiles.aster_nc)
         write_ggeom_file(
             ggeom_file=gramm_runfiles.ggeom,
@@ -115,7 +125,7 @@ def prepare_ggeom(
 
 
 def prepare_gral_topofile(
-    aster_dir: Path,
+    tifs_dir: Path,
     gral_runfiles: GralRunFiles,
     gral_grid: GralGrid,
     force_recreate: bool = False,
@@ -123,7 +133,7 @@ def prepare_gral_topofile(
 
     if not gral_runfiles.topofile.is_file() or force_recreate:
         logger.info(f"Creating {gral_runfiles.topofile.name}")
-        aster_data = load_aster_data(aster_dir=aster_dir, grid=gral_grid)
+        aster_data = load_topo_data(tifs_dir=tifs_dir, grid=gral_grid)
         aster_data.transpose('y', 'x').rio.to_raster(gral_runfiles.topofile.with_suffix(".asc"))
         # Move file renaming the extension to .txt
         gral_runfiles.topofile.with_suffix(".asc").rename(gral_runfiles.topofile)

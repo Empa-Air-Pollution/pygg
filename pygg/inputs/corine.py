@@ -17,6 +17,10 @@ import xarray as xr
 
 from pygg.grids import BasicGrid
 
+import logging
+
+
+logger = logging.getLogger("pygg.inputs.corine")
 
 def code_ids_corine_2_gramm(codes: xr.DataArray) -> xr.DataArray:
     """Convert the Corine landuse codes to the GRAMM codes.
@@ -100,16 +104,30 @@ def load_corine_data(corine_tif: PathLike, grid: BasicGrid) -> xr.DataArray:
 
     # Convert centers to the corine CRS
     centers = grid.get_gpd_cell_centers().to_crs(corine.rio.crs)
+    logger.debug(f"grid centers in corine CRS {centers}")
 
     # Select the data for the grid
     arr = corine.rio.clip_box(*grid.bounds, crs=grid.crs)
+    logger.debug(f"Array selected as bounding box {arr}")
+    
+    # Select the band 1 (this is the only band)
+    data = arr.sel(band=1).T.to_numpy()
+    logger.debug(f"Data shape {data.shape}, {data.dtype=}")
+    logger.debug(f"Data {data}")
+
+    x, y = arr.x.values, arr.y.values
+    logger.debug(f"x values {x}")
+    logger.debug(f"y values {y}")
+
+    x_centers, y_centers = centers.x.values, centers.y.values
+    logger.debug(f"x centers {x_centers}")
+    logger.debug(f"y centers {y_centers}")
 
     # Interpolate the data
     corine_interp = scipy.interpolate.interpn(
-        (arr.x, arr.y),
-        # Select the band 1 (this is the only band)
-        arr.sel(band=1).T.to_numpy(),
-        (centers.x, centers.y),
+        (x, y),
+        data.astype(float),
+        (x_centers, y_centers),
         method="nearest",
         bounds_error=False,
     )
@@ -121,3 +139,9 @@ def load_corine_data(corine_tif: PathLike, grid: BasicGrid) -> xr.DataArray:
             coords={"x": grid.xcenter, "y": grid.ycenter},
         )
     )
+
+
+if __name__ == "__main__":
+    corine_file = "/capstor/store/cscs/c2sm/amrs/gg/zurich/landuse/corine/u2018_clc2018_v2020_20u1_raster100m/DATA/U2018_CLC2018_V2020_20u1.tif"
+    da = rioxarray.open_rasterio(corine_file)
+    print(da)

@@ -12,6 +12,7 @@ from pygg.inputs.in_gral import GralSimulationParameters
 
 import yaml
 
+from pygg.inputs.vegetation import load_raster, write_vegetation_dat_file
 import pygg.run.gramm
 import pygg.run.gral
 
@@ -102,15 +103,14 @@ def main():
     # Get the run files
     gramm_kwargs = {}
     gral_kwargs = {}
-    if 'wind_dir' in config:
-        gramm_kwargs['wind_dir'] = config['wind_dir']
-        gral_kwargs['wind_dir'] = config['wind_dir']
+    if "wind_dir" in config:
+        gramm_kwargs["wind_dir"] = config["wind_dir"]
+        gral_kwargs["wind_dir"] = config["wind_dir"]
     gramm_runfiles = GrammRunFiles(run_dir=run_dir, **gramm_kwargs)
-    if 'gff_dir' in config:
-        gral_kwargs['gff_dir'] = config['gff_dir']
-    if 'geometries_file' in config:
-        gral_kwargs['geometries_file'] = config['geometries_file']
-    
+    if "gff_dir" in config:
+        gral_kwargs["gff_dir"] = config["gff_dir"]
+    if "geometries_file" in config:
+        gral_kwargs["geometries_file"] = config["geometries_file"]
 
     gral_runfiles = GralRunFiles(run_dir=gral_run_dir, **gral_kwargs)
 
@@ -125,12 +125,12 @@ def main():
         gral_grid_kwargs=config["gral_grid"],
         force_recreate_gramm="gramm_grid" in config["force_recreate"],
         force_recreate_gral="gral_grid" in config["force_recreate"],
-        crs=config["crs"]
+        crs=config["crs"],
     )
-    # Save the crs in the run dirs 
-    with open(run_dir / 'crs.txt', 'w') as f:
+    # Save the crs in the run dirs
+    with open(run_dir / "crs.txt", "w") as f:
         f.write(str(config["crs"]))
-    with open(gral_run_dir / 'crs.txt', 'w') as f:
+    with open(gral_run_dir / "crs.txt", "w") as f:
         f.write(str(config["crs"]))
 
     # prepare land use data
@@ -138,19 +138,19 @@ def main():
         gramm_runfiles=gramm_runfiles,
         gramm_grid=gramm_grid,
         force_recreate="landuse" in config["force_recreate"],
-        **(config["landuse"] if 'landuse' in config else {}),
+        **(config["landuse"] if "landuse" in config else {}),
     )
 
     # Prepare the ggeom file
-    if 'topography' not in config:
+    if "topography" not in config:
         ggeom_kwargs = {}
-        aster_dir = None
+        tifs_dir = None
     else:
         ggeom_kwargs = config["topography"].copy()
-        ggeom_kwargs.pop("aster_dir")
-        aster_dir = config["topography"]["aster_dir"]
+        ggeom_kwargs.pop("tifs_dir")
+        tifs_dir = config["topography"]["tifs_dir"]
     prepare_ggeom(
-        aster_dir=aster_dir,
+        tifs_dir=tifs_dir,
         gramm_runfiles=gramm_runfiles,
         gramm_grid=gramm_grid,
         force_recreate="gramm_grid" in config["force_recreate"]
@@ -168,16 +168,19 @@ def main():
 
     # Write the in file
     if "gramm_in" not in config:
-        # Check that we don't run the gramm model 
-        if "run" in config and "model" in config["run"] and config["run"]["model"] == "GRAMM":
+        # Check that we don't run the gramm model
+        if (
+            "run" in config
+            and "model" in config["run"]
+            and config["run"]["model"] == "GRAMM"
+        ):
             raise ValueError(
                 "GRAMM input file not specified in config file."
                 " Please specify 'gramm_in:' in the config file."
             )
-        
+
         logger.info(
-            "GRAMM input file not specified in config file."
-            " Not writing the file."
+            "GRAMM input file not specified in config file." " Not writing the file."
         )
 
     else:
@@ -189,8 +192,14 @@ def main():
 
     # Prepare the executables
     if "gramm_dll" not in config:
-        if "run" in config and "model" in config["run"] and config["run"]["model"] == "GRAMM":
-            raise KeyError("GRAMM executable ('gramm_dll') not specified in config file.")
+        if (
+            "run" in config
+            and "model" in config["run"]
+            and config["run"]["model"] == "GRAMM"
+        ):
+            raise KeyError(
+                "GRAMM executable ('gramm_dll') not specified in config file."
+            )
         logger.info(
             "GRAMM executable ('gramm_dll') not specified in config file."
             " Not preparing the executable."
@@ -265,22 +274,43 @@ def main():
                 " does not contain valid emissions files."
                 " You can create them using emiproc."
             )
-    
-    # building data 
-    if 'buildings' in config['force_recreate'] or not gral_runfiles.buildings.is_file():
+
+    # building data
+    if "buildings" in config["force_recreate"] or not gral_runfiles.buildings.is_file():
         logger.info(f"Preparing the building files.")
         prepare_raster_buildings(
             grid=gral_grid,
-            input_filename=config['buildings']['raster_file'],
+            input_filename=config["buildings"]["raster_file"],
             filepath=gral_runfiles.buildings,
             mode="w",
         )
-    
+
     # Receptors
-    if 'receptors' in config: 
-        if 'receptors' in config['force_recreate'] or not gral_runfiles.receptors.is_file():
+    if "receptors" in config:
+        if (
+            "receptors" in config["force_recreate"]
+            or not gral_runfiles.receptors.is_file()
+        ):
             logger.info(f"Preparing the receptor files.")
-            prepare_gral_receptors(config['receptors'], gral_runfiles.receptors, gral_grid=gral_grid)
+            prepare_gral_receptors(
+                config["receptors"], gral_runfiles.receptors, gral_grid=gral_grid
+            )
+
+    # Vegetation height
+    if "vegetation" in config:
+        if (
+            "vegetation" in config["force_recreate"]
+            or not gral_runfiles.vegetation.is_file()
+        ):
+            logger.info(f"Preparing the vegetation file.")
+
+            write_vegetation_dat_file(
+                vegetation_dat_file=gral_runfiles.vegetation,
+                da_veg=load_raster(
+                    raster_file=config["vegetation"]["raster_file"], da_grid=gral_grid
+                ),
+                **config["vegetation"].get("parameters", {})
+            )
 
     # prepare GRAL executable
     if "gral_dll" not in config:
@@ -297,7 +327,7 @@ def main():
     # Make gral topography
     if not gral_runfiles.topofile.is_file() or "topography" in config["force_recreate"]:
         prepare_gral_topofile(
-            aster_dir=config["topography"]["aster_dir"],
+            tifs_dir=config["topography"]["tifs_dir"],
             gral_runfiles=gral_runfiles,
             gral_grid=gral_grid,
             force_recreate="gral_grid" in config["force_recreate"]

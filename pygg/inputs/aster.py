@@ -2,7 +2,7 @@
 
 https://asterweb.jpl.nasa.gov/ 
 
-The aster data can be loaded using the function :func:`load_aster_data`
+The aster data can be loaded using the function :func:`load_topo_data`
 for the grid of interest. It is then saved in the GGOEM.asc file.
 
 .. note::
@@ -24,6 +24,7 @@ import rioxarray
 from rioxarray.merge import merge_arrays
 
 from pygg.grids import GrammGrid, BasicGrid
+from pygg.inputs.topography import _load_tif_data
 
 logger = logging.getLogger("pygg.inputs.aster")
 
@@ -104,21 +105,24 @@ def smooth_borders(aster_array: xr.DataArray, ns: int) -> xr.DataArray:
     return aster_array, minref
 
 
-def _load_aster_data(
-    aster_dir: PathLike, bounds: tuple[float, float, float, float]
+def _load_topo_data(
+    tifs_dir: PathLike, bounds: tuple[float, float, float, float]
 ) -> xr.DataArray:
     """Load the aster data for the bounds defined in WGS84.
 
-    :arg aster_dir: Directory containing the ASTER data.
+    .. warning:: Legacy function. now we load simply all tifs in the directory.
+
+
+    :arg tifs_dir: Directory containing the ASTER data.
     :arg bounds: Bounds of the data to load in WGS84.
         (minx, miny, maxx, maxy)
 
     :return: Data array with the ASTER data.
 
     """
-    aster_dir = Path(aster_dir)
-    if not aster_dir.exists():
-        raise FileNotFoundError(f"Directory {aster_dir} does not exist.")
+    tifs_dir = Path(tifs_dir)
+    if not tifs_dir.exists():
+        raise FileNotFoundError(f"Directory {tifs_dir} does not exist.")
 
     minx, miny, maxx, maxy = bounds
 
@@ -129,43 +133,42 @@ def _load_aster_data(
     ]
 
     # Load the aster files
-    logger.info(f"Reading {aster_filenames=} from {aster_dir=}")
+    logger.info(f"Reading {aster_filenames=} from {tifs_dir=}")
     aster_array = merge_arrays(
-        [rioxarray.open_rasterio(aster_dir / f_name) for f_name in aster_filenames]
+        [rioxarray.open_rasterio(tifs_dir / f_name) for f_name in aster_filenames]
     )
     assert aster_array.rio.crs == ASTER_CRS
 
     return aster_array
 
 
-def load_aster_data(aster_dir: PathLike, grid: BasicGrid) -> xr.DataArray:
+def load_topo_data(tifs_dir: PathLike, grid: BasicGrid) -> xr.DataArray:
     """Load ASTER data for the given grid.
 
     Perform interpolation from the ASTER grid to the grid.
 
-    :arg aster_dir: Directory containing the ASTER data.
+    :arg tifs_dir: Directory containing the ASTER data.
     :arg grid: Grid to load the data for.
 
     :returns: Data array with the ASTER data.
     """
 
-    # Convert to the ASTER CRS
-    grid_centers = grid.get_gpd_cell_centers().to_crs(ASTER_CRS)
+    da_topo = _load_tif_data(tifs_dir)
+    grid_centers = grid.get_gpd_cell_centers().to_crs(da_topo.rio.crs)
     logger.debug(f"Grid centers: {grid_centers}")
-    da_aster = _load_aster_data(aster_dir, grid_centers.total_bounds)
 
-    aster_interp = scipy.interpolate.RectBivariateSpline(
+    topo_interp = scipy.interpolate.RectBivariateSpline(
         # Axis y is flipped, because it must be striclty increasing for scipy
-        da_aster.x,
-        da_aster.y[::-1],
-        da_aster.T[:, ::-1],
+        da_topo.x,
+        da_topo.y[::-1],
+        da_topo.T[:, ::-1],
     )
 
     # Interpolate the data
-    aster_interp_data = aster_interp(grid_centers.x, grid_centers.y, grid=False)
+    topo_interp_data = topo_interp(grid_centers.x, grid_centers.y, grid=False)
 
     return xr.DataArray(
-        aster_interp_data.reshape(grid.shape),
+        topo_interp_data.reshape(grid.shape),
         coords={"x": grid.xcenter, "y": grid.ycenter},
         dims=["x", "y"],
     )
