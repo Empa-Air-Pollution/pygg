@@ -3,9 +3,10 @@
 GRAL simulations are done in subfolders.
 A subfolder contains simulations for few consecutive weather situations.
 The name of the subfolders corresponds to the first weather situation number.
-As we don't know how many simulations were managed to be run, we 
+As we don't know how many simulations were managed to be run, we
 provide additional functions to help diagnose the simulations.
 """
+
 from __future__ import annotations
 from dataclasses import dataclass, field
 from functools import cached_property
@@ -243,17 +244,19 @@ def prepare_daint_runscripts(
     # when running transient simulation, only create a folder for the first situation given in weather_situations.
     # The situations given in transient_situations are simulated, weather_situations are ignored.
     if (not parameters.steady_state) and parameters.transient_situations:
-            if len(weather_situations) > 1:
-                logger.warning(
-                    f"You gave several weather situations as an input, but this is a transient simulation. The weather_situations are ignored and the transient simulation will be run for the situations {parameters.transient_situations=}."
-                )
-            if parameters.transient_n_hours != len(parameters.transient_situations):
-                parameters.transient_n_hours = len(
-                    parameters.transient_situations
-                )
-                logger.info(
-                    f"This is a transient simulation, and the number of simulated hours was set to the number of situations given ({parameters.transient_n_hours})."
-                )
+        if len(weather_situations) > 1:
+            logger.warning(
+                "You gave several weather situations as an input, "
+                "but this is a transient simulation. The weather_situations are ignored "
+                "and the transient simulation will be run for the situations "
+                f"{parameters.transient_situations=}."
+            )
+        if parameters.transient_n_hours != len(parameters.transient_situations):
+            parameters.transient_n_hours = len(parameters.transient_situations)
+            logger.info(
+                "This is a transient simulation, and the number of simulated hours was "
+                f"set to the number of situations given ({parameters.transient_n_hours})."
+            )
 
     # Prepare the emission files
     # We will need to add the information on the substances in this
@@ -321,16 +324,16 @@ def prepare_daint_runscripts(
             f.write(f"{parameters.building_roughness}\n")
 
         if not parameters.steady_state:
-            # File required for the output 
+            # File required for the output
             with open(dir_simu / "GRAL_Vert_Conc.txt", "w") as f:
                 pass
-            # conc threshold file 
-            with open(dir_simu /  "Trans_conc_threshold.txt", "w") as f:
+            # conc threshold file
+            with open(dir_simu / "Trans_conc_threshold.txt", "w") as f:
                 f.write(f"{parameters.transient_conc_threshold}")
 
             if parameters.transient_keep_temporary_files:
                 with open(dir_simu / "KeepAndReadTransientTempFiles.dat", "w") as f:
-                    # This will keep every temp file 
+                    # This will keep every temp file
                     # Could be changed in the future
                     f.write(f"1")
 
@@ -340,42 +343,43 @@ def prepare_daint_runscripts(
                     lines = f_pgt.readlines()
                 for i in range(parameters.transient_n_hours):
                     if parameters.transient_situations:
-                        #use a different weather situation for each hour (for consequent transient simulation)
-                        weather_situation = parameters.transient_situations[i] # read the ith weather situation to use in hour transient_n_hours
+                        # use a different weather situation for each hour (for consequent transient simulation)
+                        weather_situation = parameters.transient_situations[
+                            i
+                        ]  # read the ith weather situation to use in hour transient_n_hours
                     else:
                         # Simply simulate the same situation in transient mode
                         weather_situation = weather_start_id
                     # Skip the header
                     line = lines[weather_situation + N_HEADERS_METEOPGT - 1]
-                    # 3 first of line 
+                    # 3 first of line
                     direction, velocity, stability = line.split(",")[:3]
                     # Inverted in the meteo file
                     meteo_params = f"{velocity},{direction},{stability}"
-                    day = int(np.ceil((i+1)/24))
-                    f.write(f"{day:02}.01,{i},{meteo_params}\n") 
+                    day = int(np.ceil((i + 1) / 24))
+                    f.write(f"{day:02}.01,{i},{meteo_params}\n")
 
             if parameters.emissions_timeseries is not None:
                 # copy the file to the run directory
                 shutil.copy(parameters.emissions_timeseries, dir_simu)
             else:
-                #write a Emissions_timeseries file with scaling 1
+                # write a Emissions_timeseries file with scaling 1
                 with open(dir_simu / "Emissions_timeseries.txt", "w") as f:
-                    # Write the header  
-                    f.write('\t'.join(
-                        [
-                            'Day.Month',
-                            'Hour',
-                            *map(str, source_groups),
-                        ]
-                    ))
-                    f.write('\n')
-                    line_end = '\t'.join(['1'] * len(source_groups))
+                    # Write the header
+                    f.write(
+                        "\t".join(
+                            [
+                                "Day.Month",
+                                "Hour",
+                                *map(str, source_groups),
+                            ]
+                        )
+                    )
+                    f.write("\n")
+                    line_end = "\t".join(["1"] * len(source_groups))
                     for i in range(parameters.transient_n_hours):
-                        day = int(np.ceil((i+1)/24))
+                        day = int(np.ceil((i + 1) / 24))
                         f.write(f"{day:02}.01\t{i}\t{line_end}\n")
-
-           
-        
 
         job_file = dir_simu / "run_gral.slurm"
         log_file = dir_simu / f"slurm.gral.log"
