@@ -18,13 +18,11 @@ from pathlib import Path
 
 import numpy as np
 import xarray as xr
-import scipy.interpolate
 
 import rioxarray
 from rioxarray.merge import merge_arrays
 
-from pygg.grids import GrammGrid, BasicGrid
-from pygg.inputs.topography import _load_tif_data
+from pygg.grids import GrammGrid
 
 logger = logging.getLogger("pygg.inputs.aster")
 
@@ -142,33 +140,3 @@ def _load_topo_data(
     return aster_array
 
 
-def load_topo_data(tifs_dir: PathLike, grid: BasicGrid) -> xr.DataArray:
-    """Load ASTER data for the given grid.
-
-    Perform interpolation from the ASTER grid to the grid.
-
-    :arg tifs_dir: Directory containing the ASTER data.
-    :arg grid: Grid to load the data for.
-
-    :returns: Data array with the ASTER data.
-    """
-
-    da_topo = _load_tif_data(tifs_dir)
-    grid_centers = grid.get_gpd_cell_centers().to_crs(da_topo.rio.crs)
-    logger.debug(f"Grid centers: {grid_centers}")
-
-    topo_interp = scipy.interpolate.RectBivariateSpline(
-        # Axis y is flipped, because it must be striclty increasing for scipy
-        da_topo.x,
-        da_topo.y[::-1],
-        da_topo.T[:, ::-1],
-    )
-
-    # Interpolate the data
-    topo_interp_data = topo_interp(grid_centers.x, grid_centers.y, grid=False)
-
-    return xr.DataArray(
-        topo_interp_data.reshape(grid.shape),
-        coords={"x": grid.xcenter, "y": grid.ycenter},
-        dims=["x", "y"],
-    )

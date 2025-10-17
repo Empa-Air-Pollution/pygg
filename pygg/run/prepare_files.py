@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 from typing import Any
+import numpy as np
 import rioxarray 
 import shapely
 import geopandas as gpd
@@ -14,7 +15,7 @@ from pygg.run.gramm import GrammRunFiles
 from pygg.inputs.corine import load_corine_data
 from pygg.inputs.landuse import landuse_to_asc_file
 from pygg.inputs.ggeom import write_ggeom_file
-from pygg.inputs.aster import load_topo_data
+from pygg.inputs.topography import load_topo_data
 
 logger = logging.getLogger("pygg.run.prepare_files")
 
@@ -132,9 +133,13 @@ def prepare_gral_topofile(
 ):
 
     if not gral_runfiles.topofile.is_file() or force_recreate:
+        gral_runfiles.topofile.unlink(missing_ok=True)
         logger.info(f"Creating {gral_runfiles.topofile.name}")
-        aster_data = load_topo_data(tifs_dir=tifs_dir, grid=gral_grid)
-        aster_data.transpose('y', 'x').rio.to_raster(gral_runfiles.topofile.with_suffix(".asc"))
+        data = load_topo_data(tifs_dir=tifs_dir, grid=gral_grid)
+        data = data.rio.write_nodata(0.0)
+        data.transpose('y', 'x').rio.to_raster(
+            gral_runfiles.topofile.with_suffix(".asc"),
+        )
         # Move file renaming the extension to .txt
         gral_runfiles.topofile.with_suffix(".asc").rename(gral_runfiles.topofile)
     else:

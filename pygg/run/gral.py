@@ -122,6 +122,7 @@ class GralRunFiles(RunFiles):
             self.emissions_lines,
             self.emissions_cadastre,
             self.emissions_portals,
+            self.vegetation,
         ]
         for filepath in [
             self.grid_geb,
@@ -287,11 +288,19 @@ def prepare_daint_runscripts(
             if overwrite:
                 shutil.rmtree(dir_simu)
             else:
+                logger.warning(
+                    f"{dir_simu} already exists. Therefore it was not run again. If you"
+                    " want to overwrite it, set overwrite=True or delete the folder"
+                    " manually."
+                )
                 continue
         dir_simu.mkdir(exist_ok=True)
+        dir_simus.append(dir_simu)
 
         # Symlink files from GRAMM needed by GRAL
         gramm_files.symlink_to(dir_simu, for_gral=True)
+
+        gramm_files.symlink_windfiles_to(dir_simu, np.arange(weather_start_id, weather_stop_id, dtype=int))
 
         # Symlink files for GRAL
         files.symlink_to(dir_simu)

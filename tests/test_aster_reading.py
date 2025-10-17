@@ -1,5 +1,6 @@
 
-from pygg.inputs.aster import _load_topo_data, load_topo_data
+from pygg.inputs.aster import _load_topo_data
+from pygg.inputs.topography import load_topo_data
 from pygg.test_utils.grids import  ZH_GRID_LV95
 from pygg.test_utils import TestPaths
 

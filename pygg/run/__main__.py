@@ -7,7 +7,11 @@ import shutil
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Iterable, Optional
-from pygg.inputs.buildings import prepare_raster_buildings, write_building_heights
+from pygg.inputs.buildings import (
+    gpkgs_to_buildings,
+    prepare_raster_buildings,
+    write_building_heights,
+)
 from pygg.inputs.in_gral import GralSimulationParameters
 
 import yaml
@@ -278,12 +282,24 @@ def main():
     # building data
     if "buildings" in config["force_recreate"] or not gral_runfiles.buildings.is_file():
         logger.info(f"Preparing the building files.")
-        prepare_raster_buildings(
-            grid=gral_grid,
-            input_filename=config["buildings"]["raster_file"],
-            filepath=gral_runfiles.buildings,
-            mode="w",
-        )
+        if "raster_file" in config["buildings"]:
+            prepare_raster_buildings(
+                grid=gral_grid,
+                input_filename=config["buildings"]["raster_file"],
+                filepath=gral_runfiles.buildings,
+                mode="w",
+            )
+        elif "gpkgs_dir" in config["buildings"]:
+            gpkgs_to_buildings(
+                grid=gral_grid,
+                gpkgs_dir=config["buildings"]["gpkgs_dir"],
+                out_filepath=gral_runfiles.buildings,
+            )
+        else:
+            raise ValueError(
+                "No building data specified in config file."
+                " Please specify either 'raster_file' or 'gpkgs_dir' in the 'buildings' section of the config file."
+            )
 
     # Receptors
     if "receptors" in config:
@@ -307,9 +323,9 @@ def main():
             write_vegetation_dat_file(
                 vegetation_dat_file=gral_runfiles.vegetation,
                 da_veg=load_raster(
-                    raster_file=config["vegetation"]["raster_file"], da_grid=gral_grid
+                    raster_file=config["vegetation"]["raster_file"], grid=gral_grid
                 ),
-                **config["vegetation"].get("parameters", {})
+                **config["vegetation"].get("parameters", {}),
             )
 
     # prepare GRAL executable
@@ -325,13 +341,17 @@ def main():
         logger.debug(f"Created {gral_runfiles.dll=}")
 
     # Make gral topography
-    if not gral_runfiles.topofile.is_file() or "topography" in config["force_recreate"]:
+    if (
+        not gral_runfiles.topofile.is_file()
+        or "topography" in config["force_recreate"]
+        or "gral_topofile" in config["force_recreate"]
+        or "gral_grid" in config["force_recreate"]
+    ):
         prepare_gral_topofile(
             tifs_dir=config["topography"]["tifs_dir"],
             gral_runfiles=gral_runfiles,
             gral_grid=gral_grid,
-            force_recreate="gral_grid" in config["force_recreate"]
-            or "topography" in config["force_recreate"],
+            force_recreate=gral_runfiles.topofile.is_file(),
         )
 
     gral_parameters = GralSimulationParameters(
