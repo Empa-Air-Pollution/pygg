@@ -318,7 +318,7 @@ def get_mask_invalid_stability(
         )
         mask = difference > distance
 
-    return mask & (stability_letter != "U")
+    return mask & (stability_letter != "U") # do not mask (True in mask) unknown stability classes
 
 
 def get_best_weather_situations(

@@ -19,7 +19,8 @@ import matplotlib.pyplot as plt
 from sensorsdata import VariableNames, CarbosenseReader
 
 
-data_dir = Path("/store/c2sm/amrs/gg/zurich")
+data_dir = Path("/capstor/store/cscs/c2sm/amrs/gg/zurich")
+save_dir = Path("/capstor/scratch/cscs/lbernet/GG/carbosense_data/")
 
 carbosense_data = CarbosenseReader(
     data_dir / "measurements_data/20240923_140259_smonitor_icos_cities_data_export.zip"
@@ -89,7 +90,7 @@ def get_site_conc_and_weights(site):
     return conc, std, a_site, w_site
 
 
-def create_background_co2(sites=["brei","lae","brm"], save_file=True, t_start="2022-08-01", t_end="2024-09-02"):
+def create_background_co2(sites=["brei","lae","brm"], save_file=True, t_start="2022-07-01", t_end="2024-09-01"):
     """
     Create a background time series based on the three surrounding sites, weighted with the wind direction 
     data_dir: str _ path to the directory where the file is stored (if save_file is True)
@@ -156,7 +157,7 @@ def create_background_co2(sites=["brei","lae","brm"], save_file=True, t_start="2
     ) / df["wsum"]
 
     if save_file:
-        file_dir = data_dir / "background/"
+        file_dir = save_dir / "background/"
         bgfile = file_dir /  f"background_{sdate}-{edate}.csv"
         df["background"].to_csv(bgfile)
     
