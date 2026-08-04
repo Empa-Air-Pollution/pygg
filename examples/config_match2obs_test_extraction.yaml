@@ -1,0 +1,248 @@
+# Config for match2ob: to run it
+# python -m pygg.match2obs /path/to/config.yaml
+# to get help
+# python -m pygg.match2obs --help
+logging:
+  level: INFO
+
+# Optional: force rerunning selected steps even when their outputs already exist.
+steps_to_recalculate:
+    - bestwindmatching
+    #- scalingfactors
+    - airdensity
+    - background
+    - co2simulated
+
+# Workdir is where caluclations are going to be done
+# where sbatch jobs are runned
+workdir: &workdir /capstor/scratch/cscs/lconstan/gg
+
+timezone: "Europe/Zurich"
+
+data_dir: &data_dir /capstor/store/cscs/c2sm/amrs/gg/zurich
+gg_run_dir: &run_dir /capstor/store/cscs/c2sm/amrs/gg/zurich/Zurich_CO2_clean
+# Catalogues of extracted data at the different sites
+catalogues:
+  # To create the catalogue, run the following command:
+  # python -m pygg.catalogue /path/to/config.yaml
+  # Optional, path where all the catalogues are stored
+  dir: !join  [*data_dir, /extracted_catalogues]
+  gral_winds: 20260601-204622_catalogue_GRAL_WINDS.nc
+  gral_concs: 20260601-234022_catalogue_GRAL_CONCS.nc
+  gramm_winds: 20260601-144122_catalogue_GRAMM_WINDS.nc
+
+extraction:
+  return_cubes: True
+  # How many pixels above and below the height of the sensor to extract
+  # If not there, it means we use the height instead
+  extraction_heights_pixels:
+    gral_concs: 1  # 1, # 9 would mean to include all output levels above the lowest one
+  radiuses:
+    gramm_winds: 1000
+    gral_winds: 50
+    gral_concs: 20 
+  files_of_catalogue:
+    gramm_winds: !join  [*data_dir, /wndandscl]
+    gral_winds: !join  [*data_dir, /gff]
+    gral_concs: !join  [*data_dir, /CO2]
+  weather_situations:
+    # Optional: if you want only a subselction 
+    - 1
+    - 500
+    - 1000
+  crs_conversion:
+    data: LV95
+    model: LV03
+
+filter_situations:
+  radiation: {}
+  wind: {}
+  stability: {}
+
+wind_matching:
+  # Minimun stations required to apply wind matching at
+  # a specific time 
+  minimum_stations: 5  # Suggested from heidelberg paper
+  # Number of best situations to average for each time step
+  n_best_situations: 5
+  # Optional scoring algorithm for matching observed/simulated winds.
+  algorithm: dir_speed_paper
+  algorithm_parameters:
+    speed_scaling: 0.7
+    min_obs_speed: 0.2
+
+
+observations:
+  # Netcdf file from the sensate export file
+  sensate_nc: !join  [*data_dir, /measurements_data/sensate_export_gg_empa.nc]
+
+  dt_start: 2022-01-01T00:00:00
+  dt_end: 2026-01-01T00:00:00
+
+  stability_file: !join [*data_dir, "/flux_hardau/Hardau_Flux_data_2025_08_from_stavros.csv"]
+
+air_density_calculation:
+  # Dry Air density calculated already in sensate
+  air_density_processes:
+    - ethc|rho_dry|ethz
+    - ethh|rho_dry|ethz
+    - reh|rho_dry|meteoch
+    - sma|rho_dry|meteoch
+    - klo|rho_dry|meteoch
+    - lae|rho_dry|meteoch
+    - hoe|rho_dry|meteoch
+    - zue|rho_dry|nabelgsn
+    - zheu|rho_dry|ugz
+    - zros|rho_dry|ugz
+    - zsim|rho_dry|ugz
+    - zsta|rho_dry|ugz
+
+background:
+  background_process:
+    - brei|co2|zicosm
+
+emission_profiles:
+  # By default, will read the profile with the corresponding name in the yaml directory
+  yml_dir: !join  [*data_dir, /profiles_yamls]
+  # If you have other names, you can specify them here
+  light:
+    yaml: light_from_traffic_counters.yaml
+  other:
+    yaml: no_factor.yaml
+  Evergreen:
+    vprm_variable: nee  # one of: nee, gee, re
+    file: &vprm_urban_file !join [*data_dir, /vegetation/vprm_timeseries/df_vprm_urban.csv]
+  Deciduous:
+    vprm_variable: nee
+    file: *vprm_urban_file
+  Mixed:
+    vprm_variable: nee
+    file: *vprm_urban_file
+    name: Mixed Forest
+  Grassland:
+    vprm_variable: nee
+    file: *vprm_urban_file
+  Cropland:
+    vprm_variable: nee
+    file: *vprm_urban_file
+  forest:
+     vprm_variable: nee
+     file: *vprm_urban_file
+     name: Mixed Forest
+  grass:
+     vprm_variable: nee
+     file: *vprm_urban_file
+     name: Grassland
+  heating:
+    hdd:
+      dhw_profile: domestic_hot_water.yaml
+      heating_profile: daily_heating.yaml
+      # Mandatory: average observed temperature over selected process IDs.
+      temperature_processes:
+        - zsta|t|ugz
+        - zsim|t|ugz
+        - zros|t|ugz
+        - zheu|t|ugz
+        - wspm|t|wapo
+        - wspt|t|wapo
+        - zhhf|t|zicosm
+        - zhmi|t|zicosm
+        - zhwh|t|zicosm
+        - zhsf|t|zicosm
+        - zhhm|t|zicosm
+        - zbas|t|zicosm
+        - zubv|t|zicosm
+        - ztie|t|zicosm
+        - zgub|t|zicosm
+        - ztle|t|zicosm
+        - zhui|t|zicosm
+        - zjho|t|zicosm
+        - zhab|t|zicosm
+      # Optional parameters for the HDD model
+      dhw_scaling: 0.21
+      min_heating_T: 15.0
+      inside_T: 21.0
+
+
+
+
+source_groups:
+  # To ignore some source group, just comment them
+  mapping:
+    # Maps source group to the emission sector
+    1: "ship" 
+    6: "light"
+    7: "heavy"
+    9: "public" # Linienbusse
+    11: "heating"
+    12: "heating"
+    14: "industry" # KHKW (Kericht Erdgas und Heizöl)
+    15: "industry"
+    17: "industry"
+    18: "other" # Gruenabfallverbrennung HolzofenKleingarten AbfallverbrennungHaus
+    34: "light"
+    35: "heating"
+    36: "heating"
+    37: "industry"
+    44: "forest"
+    45: "grass"
+    46: "forest"
+    47: "grass"
+    # Advanced vegetation maps 
+    50: "Evergreen"
+    51: "Deciduous"
+    52: "Mixed"
+    53: "Grassland"
+    54: "Cropland"
+    # Followings are emitted on the ground
+    55: "Evergreen"
+    56: "Deciduous"
+    57: "Mixed"
+    58: "Grassland"
+    59: "Cropland"
+    # Human respiration
+    61: "human_home_activity"
+    62: "human_activity"
+    # note that the 3 following would be duplicates
+    71: "heating" # c2101_Oelheizungen
+    72: "heating" # c2102_Gasheizungen c2105_Warmwassererzeuger c2201_BHKW
+    74: "industry" # KHKW without josefstrasse
+
+sectors:
+  groupping:
+    traffic:
+      - ship
+      - light
+      - heavy
+    vegetation:
+      - forest
+      - grass
+      - Evergreen
+      - Deciduous
+      - Mixed
+      - Grassland
+      - Cropland
+    "human respiration":
+      - human_home_activity
+      - human_activity
+  colors:
+    ship: blue
+    light: gold
+    heavy: orange
+    public: red
+    heating: purple
+    industry: brown
+    other: pink
+    vegetation_forest: green
+    vegetation_grass: lightgreen
+    Evergreen: darkgreen
+    Deciduous: lightgreen
+    Mixed: green
+    Grassland: yellow
+    Cropland: orange
+    human_home_activity: lightblue
+    human_activity: lightgrey
+    # merge dactivities
+    traffic: gold
+    vegetation: green
+    "human respiration": lightgrey

@@ -86,3 +86,32 @@ def correlation(x: xr.DataArray, y: xr.DataArray) -> xr.DataArray:
     y = observed, data array with sites and time
     """
     return xr.corr(x, y, dim="time")
+
+
+
+def angle_error_speed(x_angle, y_angle, speed, threshold=0.5):
+    """Get the error between x and y with the speed.
+
+    Speeds of < threshold are simply not counted
+    """
+    mask_low_speed = speed < threshold
+
+    angle_diff = np.abs(x_angle - y_angle)
+    angle_error = np.minimum(
+        angle_diff,
+        np.abs(angle_diff - 360),
+    )
+    angle_error = angle_error.where(~mask_low_speed)
+
+    return angle_error.mean(dim="time")
+
+
+def angle_diff(obs, sim):
+    # Calculate the error for the direction
+    # Correct for the fact that direction of 0 and 360 are the same
+    wind_diff = np.abs(obs - sim)
+    angle_ae = np.minimum(
+        np.abs(wind_diff),
+        np.abs(wind_diff - 360),
+    )
+    return angle_ae

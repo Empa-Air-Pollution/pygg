@@ -21,6 +21,10 @@ dependencies = [
     "numpy",
     "xarray",
     "pandas",
+    "h5netcdf",
+    "h5py",
+    "pydantic",
+    "PyYAML",
 ]
 
 

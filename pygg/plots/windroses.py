@@ -16,12 +16,16 @@ def wind_rose(
     thresholds: list[float] = [np.inf, 6, 3, 2, 1],
     colors: list[str] = ["b", "c", "g", "y", "beige"],
     units: str = "m/s",
+    ax: plt.Axes = None,
 ):
     """Plot a windrose"""
     theta = np.linspace(0, 360, n_angles_bins, endpoint=False)
     sector_angle = 360 / n_angles_bins
 
-    fig, ax = plt.subplots(subplot_kw={"projection": "polar"})
+    if ax is None:
+        fig, ax = plt.subplots(subplot_kw={"projection": "polar"})
+    else:
+        fig = None
 
     if len(thresholds) != len(colors):
         raise ValueError(
@@ -62,10 +66,11 @@ def wind_rose(
     ax.set_theta_direction(-1)
     # ax.set_rmax(int(radius + radius / 10))
 
-    ax.legend(bbox_to_anchor=(1.4, 1))
-    fig.subplots_adjust(right=0.85)  
-    #ax.legend()
-    
+    if fig:
+        ax.legend(bbox_to_anchor=(1.4, 1))
+        fig.subplots_adjust(right=0.85)
+    # ax.legend()
+
     return fig, ax
 
 

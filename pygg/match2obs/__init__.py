@@ -234,7 +234,7 @@ def smooth_scoring(scores: xr.DataArray | np.ndarray, smooth_window: int = 3):
 
 
 def get_mask_invalid_irradiation(
-    ds_obs: xr.Dataset, df_meteopgt: pd.DataFrame
+    average_rad: xr.Dataset, df_meteopgt: pd.DataFrame
 ) -> xr.Dataset:
     """Filter the scores where the irradiation is not valid.
 
@@ -242,8 +242,7 @@ def get_mask_invalid_irradiation(
     from the stability class allowed by the Pasquill Gifford classes.
     """
 
-    # Mean over stations
-    average_rad = ds_obs["RAD"]
+
     # set negative rad values to zero
     average_rad = xr.where(average_rad < 0, 0, average_rad)
     # MAke a mask where the irradiation is invalid compared to the meteopgt
@@ -310,9 +309,7 @@ def get_mask_invalid_stability(
         letter_to_value = np.vectorize(
             lambda x: letters.index(x) if x in letters else -100
         )
-        letter_to_value_ds = lambda x: xr.apply_ufunc(
-            letter_to_value, x
-        )
+        letter_to_value_ds = lambda x: xr.apply_ufunc(letter_to_value, x)
         difference = np.abs(
             letter_to_value_ds(stability_letter) - letter_to_value_ds(da_stability)
         )
