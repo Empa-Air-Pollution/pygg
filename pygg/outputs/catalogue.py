@@ -16,7 +16,7 @@ the data for concentration is a 3-D array of dimensions:
 """
 
 from __future__ import annotations
-from enum import Enum, auto
+from enum import Enum, StrEnum, auto
 import logging
 from pathlib import Path
 from os import PathLike
@@ -51,13 +51,13 @@ from pygg.inputs.meteo import read_meteopgt
 from pygg.outputs.concentrations import read_3d_con
 
 
-class Catalogues(Enum):
+class Catalogues(StrEnum):
     GRAMM_WINDS = auto()
     GRAL_WINDS = auto()
     GRAL_CONCS = auto()
 
 
-class Algorithm(Enum):
+class Algorithm(StrEnum):
     """The algorithm used to extract the data from the catalogue.
 
     INTERPOLATION: Interpolate the data on the stations locations.
@@ -78,6 +78,10 @@ MODEL_FROM_CATALOGUE: dict[Catalogues, Model] = {
     Catalogues.GRAMM_WINDS: Model.GRAMM,
     Catalogues.GRAL_WINDS: Model.GRAL,
     Catalogues.GRAL_CONCS: Model.GRAL,
+}
+WIND_CATALOGUE_FROM_MODEL: dict[Model, Catalogues] = {
+    model : catalogue for catalogue, model in MODEL_FROM_CATALOGUE.items()
+    if catalogue in WIND_CATALOGUES
 }
 
 
@@ -283,6 +287,7 @@ def generate_catalogue(
         )
         for ax in ["x", "y", "z"]
     }
+
 
     if catalogue in WIND_CATALOGUES:
         if files_dir is None:
@@ -498,7 +503,7 @@ def generate_catalogue(
             del byte_list
 
         elapsed = time.time() - start
-        logger.info(f"{situation=}, {elapsed} seconds")
+        logger.info(f"{situation=}, {elapsed:.2f} seconds")
 
     return_ds = xr.concat(
         extracted_das.values(),
@@ -508,7 +513,7 @@ def generate_catalogue(
     # Add  process dimensionS
     coords = {
         col: ("process", df_processes[col].values)
-        for col in ["site", "latitude", "longitude", "height_of_building"]
+        for col in ["site", "lat", "lon", "height_building"]
     } | {
         "height_above_ground_extraction": (
             "process",

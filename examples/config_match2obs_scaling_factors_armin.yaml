@@ -1,0 +1,182 @@
+# Config for match2ob: to run it
+# python -m pygg.match2obs /path/to/config.yaml
+# to get help
+# python -m pygg.match2obs --help
+logging:
+  level: INFO
+
+# Optional: force rerunning selected steps even when their outputs already exist.
+steps_to_recalculate:
+    #- bestwindmatching
+    - scalingfactors
+    #- airdensity
+    #- background
+    #- co2simulated
+
+# Workdir is where caluclations are going to be done
+# where sbatch jobs are runned
+workdir: &workdir /capstor/scratch/cscs/lconstan/gg/data4armin
+
+timezone: "Europe/Zurich"
+
+data_dir: &data_dir /capstor/store/cscs/c2sm/amrs/gg/zurich
+gg_run_dir: &run_dir /capstor/store/cscs/c2sm/amrs/gg/zurich/Zurich_CO2_clean
+# Catalogues of extracted data at the different sites
+catalogues:
+  # Optional, path where all the catalogues are stored
+  dir: !join  [*data_dir, /extracted_catalogues]
+  gral_winds: 20260601-204622_catalogue_GRAL_WINDS.nc
+  gral_concs: 20260601-234022_catalogue_GRAL_CONCS.nc
+  gramm_winds: 20260601-144122_catalogue_GRAMM_WINDS.nc
+
+extraction:
+  return_cubes: True
+  # How many pixels above and below the height of the sensor to extract
+  # If not there, it means we use the height instead
+  extraction_heights_pixels:
+    gral_concs: 1  # 1, # 9 would mean to include all output levels above the lowest one
+  radiuses:
+    gramm_winds: 1000
+    gral_winds: 50
+    gral_concs: 20 
+  files_of_catalogue:
+    gramm_winds: !join  [*data_dir, /wndandscl]
+    gral_winds: !join  [*data_dir, /gff]
+    gral_concs: !join  [*data_dir, /CO2]
+  
+
+
+filter_situations:
+  radiation: {}
+  wind: {}
+  stability: {}
+
+observations:
+  # Netcdf file from the sensate export file
+  sensate_nc: !join  [*data_dir, /measurements_data/sensate_export_gg_empa.nc]
+
+  dt_start: 2022-01-01T00:00:00
+  dt_end: 2026-01-01T00:00:00
+
+  stability_file: !join [*data_dir, "/flux_hardau/Hardau_Flux_data_2025_08_from_stavros.csv"]
+
+air_density_calculation:
+  # Dry Air density calculated already in sensate
+  air_density_processes:
+    - ethc|rho_dry|ethz
+    - ethh|rho_dry|ethz
+    - reh|rho_dry|meteoch
+    - sma|rho_dry|meteoch
+    - klo|rho_dry|meteoch
+    - lae|rho_dry|meteoch
+    - hoe|rho_dry|meteoch
+    - zue|rho_dry|nabelgsn
+    - zheu|rho_dry|ugz
+    - zros|rho_dry|ugz
+    - zsim|rho_dry|ugz
+    - zsta|rho_dry|ugz
+
+background:
+  background_process:
+    - brei|co2|zicosm
+
+emission_profiles:
+  # By default, will read the profile with the corresponding name in the yaml directory
+  yml_dir: !join  [*data_dir, /profiles_yamls]
+  # If you have other names, you can specify them here
+  traffic:
+    yaml: light_from_traffic_counters.yaml
+  traffic_counters_1500m_around_hardau:
+    observations:
+      variable: NV # Number of vehicles
+      processes: # sites which looked good 1500 m around hardau
+        - z035m002|nv|dav
+        - z039m004|nv|dav
+        - z040m002|nv|dav
+        - z061m001|nv|dav
+        - z061m002|nv|dav
+        - z063m001|nv|dav
+        - z063m002|nv|dav
+        - z064m003|nv|dav
+        - z064m004|nv|dav
+        - z069m001|nv|dav
+        - z069m002|nv|dav
+        - z076m001|nv|dav
+        - z078m001|nv|dav
+        - z078m002|nv|dav
+        - z081m001|nv|dav
+        - z081m002|nv|dav
+        - z082m001|nv|dav
+        - z082m002|nv|dav
+        - z083m001|nv|dav
+        - z083m003|nv|dav
+
+
+  traffic_heavy:
+    yaml: heavy.yaml
+  human_home:
+    yaml: human_home_activity.yaml
+  human_work:
+    yaml: human_activity.yaml
+  ship:
+    yaml: ship.yaml
+  other:
+    yaml: no_factor.yaml
+  public_power:
+    yaml: public.yaml
+  industry:
+    yaml: industry.yaml
+  heating:
+    hdd:
+      dhw_profile: domestic_hot_water.yaml
+      heating_profile: daily_heating.yaml
+      # Mandatory: average observed temperature over selected process IDs.
+      temperature_processes:
+        - zsta|t|ugz
+        - zsim|t|ugz
+        - zros|t|ugz
+        - zheu|t|ugz
+        - wspm|t|wapo
+        - wspt|t|wapo
+        - zhhf|t|zicosm
+        - zhmi|t|zicosm
+        - zhwh|t|zicosm
+        - zhsf|t|zicosm
+        - zhhm|t|zicosm
+        - zbas|t|zicosm
+        - zubv|t|zicosm
+        - ztie|t|zicosm
+        - zgub|t|zicosm
+        - ztle|t|zicosm
+        - zhui|t|zicosm
+        - zjho|t|zicosm
+        - zhab|t|zicosm
+      # Optional parameters for the HDD model
+      dhw_scaling: 0.21
+      min_heating_T: 15.0
+      inside_T: 21.0
+
+
+
+sectors:
+  colors:
+    ship: blue
+    light: gold
+    heavy: orange
+    public: red
+    heating: purple
+    industry: brown
+    other: pink
+    vegetation_forest: green
+    vegetation_grass: lightgreen
+    Evergreen: darkgreen
+    Deciduous: lightgreen
+    Mixed: green
+    Grassland: yellow
+    Cropland: orange
+    human_home_activity: lightblue
+    human_activity: lightgrey
+    # merge dactivities
+    traffic: gold
+    vegetation: green
+    "human respiration": lightgrey
