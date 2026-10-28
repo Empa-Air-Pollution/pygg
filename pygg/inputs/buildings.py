@@ -154,7 +154,7 @@ def prepare_raster_buildings(
     heigths = np.transpose(heigths)
 
     heigths[heigths == 0] = np.nan
-    heigths = np.round(heigths.astype(np.float), 1)
+    heigths = np.round(heigths.astype(float), 1)
 
     # Writing the output raster for GRAL
     write_building_heights(grid, heigths, filepath, mode=mode)
