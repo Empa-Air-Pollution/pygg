@@ -279,8 +279,11 @@ def prepare_runscripts(
                 header = "#!/bin/bash\n"
                 header += f'cd "{dir_simu.as_posix()}"\n'
                 header += f"echo {os.cpu_count()} > Max_Proc.txt\n\n"
+                # Use the original dll (not the symlink), as dotnet needs the
+                # GRAMM.runtimeconfig.json file located next to it
                 header += (
-                    f'"{Path(dotnet_exe).as_posix()}" {gramm_run_files.dll.name}'
+                    f'"{Path(dotnet_exe).as_posix()}"'
+                    f' "{gramm_run_files.dll.resolve().as_posix()}"'
                     f" > {log_file.name} 2>&1\n"
                 )
                 job.write(header)
