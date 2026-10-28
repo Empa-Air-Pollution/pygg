@@ -16,9 +16,10 @@ logger = logging.getLogger("pygg.run.utils")
 
 @dataclass
 class DaintParameters:
-    """Parameters for the daint cluster.
+    """Parameters for the slurm jobs (e.g. on daint).
 
-    These are specified in the config['daint'] .
+    These are specified in the config['slurm'] (or config['daint'] for older configs).
+    If not given, the simulations are run locally with bash.
     """
 
 
@@ -172,12 +173,21 @@ def model_jobs_in_queue(model: Model) -> list[int]:
 
 
 
-def run_sim(job_file: Path, wait: bool = True):
-    """Run a simulation using sbatch."""
+def run_sim(job_file: Path, wait: bool = True, slurm: bool = True):
+    """Run a simulation using sbatch, or locally using bash if slurm is False."""
 
     logger.info(f"Starting {job_file=}")
 
-    os.system(f"sbatch {'--wait' if wait else ''} {job_file}")
+    if slurm:
+        os.system(f"sbatch {'--wait' if wait else ''} {job_file}")
+    else:
+        process = subprocess.Popen(
+            ["bash", job_file.name],
+            cwd=job_file.parent,
+            stdin=subprocess.DEVNULL,
+        )
+        if wait:
+            process.wait()
 
 
 if __name__ == "__main__":

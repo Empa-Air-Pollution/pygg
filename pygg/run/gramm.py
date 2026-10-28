@@ -161,31 +161,27 @@ def decide_weather_situations(
     return [r[0] for r in optimal_ranges]
 
 
-def prepare_daint_runscripts(
+def prepare_runscripts(
     dotnet_exe: PathLike,
     gramm_run_files: GrammRunFiles,
     weather_situations: list[int] | None,
-    daint_parameters: DaintParameters,
+    slurm_parameters: DaintParameters | None = None,
     overwrite: bool = False,
     start_jobs: bool = False,
     max_jobs: int = 20,
 ) -> list[Path]:
-    """Prepare the data and runscripts for the gramm runs on daint.
+    """Prepare the data and runscripts for the gramm runs.
 
-    Though this is hardcoded for daint, one could easily adapt it to other computers.
+    If slurm_parameters are given, slurm jobs are created (e.g. for daint).
+    Otherwise, bash scripts are created to run the simulations locally.
 
-    :arg run_dir: Directory where the runscripts should be created.
-        This function will create subdirectories of this directory for each weather situation.
-        The data shared between all the subsimulations will be stored in the directory.
-        The other data specific to each weather situation will be stored in the subdirectories.
-    :arg gramm_grid: The grid on which the simulations should be run.
-    :arg gramm_executable: The path to the executable of gramm.
+    :arg dotnet_exe: The path to the dotnet executable.
+    :arg gramm_run_files: The run files of gramm. Subdirectories of its run_dir
+        are created for each weather situation.
     :arg weather_situations: The list of weather situations for which the simulations should be run.
-    :arg account: The account on daint to which the jobs should be submitted.
+    :arg slurm_parameters: The parameters for the slurm jobs, when running e.g. on daint.
+        If None, the simulations are run locally with bash.
     :arg overwrite: If True, the runscripts will be overwritten if they already exist.
-    :arg runtime: The runtime of the jobs.
-    :arg partition: The partition on daint to which the jobs should be submitted.
-    :arg tifs_dir: The directory where the ASTER data is stored.
     :arg start_jobs: If True, the jobs will be submitted after the runscripts are created.
         Otherwise, the runscripts will be created but not submitted.
 
@@ -251,35 +247,45 @@ def prepare_daint_runscripts(
         # Linking input files to the simulation directory
         gramm_run_files.symlink_to(dir_simu)
 
-        # Submitting the simulation to daint
+        # Submitting the simulation (slurm or locally)
+        if slurm_parameters is not None:
+            job_file = dir_simu / "run_gramm.slurm"
+            log_file = dir_simu / f"slurm.gramm.log"
+            with open(job_file, "w") as job:
+                header = "#!/bin/bash -l \n"
+                header += f"#SBATCH --account={slurm_parameters.account}\n"
+                header += f"#SBATCH --job-name={dir_simu.stem} \n"
+                header += f"#SBATCH --time={slurm_parameters.runtime} \n"
+                header += f"#SBATCH --nodes={slurm_parameters.nodes}\n"
+                header += "#SBATCH --ntasks-per-core=2\n"
+                header += "#SBATCH --ntasks-per-node=1\n"
+                header += "#SBATCH --cpus-per-task=72\n"
+                header += f"#SBATCH --partition={slurm_parameters.partition} \n"
+                header += "#SBATCH --constraint=mc\n"
+                header += f"#SBATCH --chdir={str(dir_simu)}\n"
+                header += f"#SBATCH --output={log_file}\n\n"
 
-        job_file = dir_simu / "run_gramm.slurm"
-        log_file = dir_simu / f"slurm.gramm.log"
+                header += "export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK\n"
+                # Here it was hardcoded to 144 in the legacy code (before pygg package)
+                header += "echo $SLURM_CPUS_PER_TASK >> Max_Proc.txt\n\n"
 
-        with open(job_file, "w") as job:
-            header = "#!/bin/bash -l \n"
-            header += f"#SBATCH --account={daint_parameters.account}\n"
-            header += f"#SBATCH --job-name={dir_simu.stem} \n"
-            header += f"#SBATCH --time={daint_parameters.runtime} \n"
-            header += f"#SBATCH --nodes={daint_parameters.nodes}\n"
-            header += "#SBATCH --ntasks-per-core=2\n"
-            header += "#SBATCH --ntasks-per-node=1\n"
-            header += "#SBATCH --cpus-per-task=72\n"
-            header += f"#SBATCH --partition={daint_parameters.partition} \n"
-            header += "#SBATCH --constraint=mc\n"
-            header += f"#SBATCH --chdir={str(dir_simu)}\n"
-            header += f"#SBATCH --output={log_file}\n\n"
+                header += f"srun {str(dotnet_exe)} {gramm_run_files.dll.name}\n"
 
-            header += "export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK\n"
-            # Here it was hardcoded to 144 in the legacy code (before pygg package)
-            header += "echo $SLURM_CPUS_PER_TASK >> Max_Proc.txt\n\n"
-
-            header += f"srun {str(dotnet_exe)} {gramm_run_files.dll.name}\n"
-
-            job.write(header)
+                job.write(header)
+        else:
+            job_file = dir_simu / "run_gramm.sh"
+            log_file = dir_simu / f"local.gramm.log"
+            with open(job_file, "w") as job:
+                header = "#!/bin/bash\n"
+                header += f'cd "{dir_simu.as_posix()}"\n'
+                header += f"echo {os.cpu_count()} > Max_Proc.txt\n\n"
+                header += (
+                    f'"{Path(dotnet_exe).as_posix()}" {gramm_run_files.dll.name}'
+                    f" > {log_file.name} 2>&1\n"
+                )
+                job.write(header)
 
         if start_jobs:
-            # Launch the job on daint
-            run_sim(job_file, False)
+            run_sim(job_file, False, slurm=slurm_parameters is not None)
 
     return dirs_simu
