@@ -45,7 +45,9 @@ def latlon_2_aster_filename(lat: float, lon: float) -> str:
     return f"ASTGTM2_{latstr}{int(lat):02d}{lonstr}{int(lon):03d}_dem.tif"
 
 
-def smooth_borders(aster_array: xr.DataArray, ns: int) -> xr.DataArray:
+def smooth_borders(
+    aster_array: xr.DataArray, ns: int
+) -> tuple[xr.DataArray, float]:
     """Smooth the borders of the ASTER data.
 
     .. note:: From coli. I don't know what this does in details.
@@ -54,14 +56,19 @@ def smooth_borders(aster_array: xr.DataArray, ns: int) -> xr.DataArray:
     :arg aster_array: Data array with the ASTER data.
     :arg ns: Number of cells to smooth.
 
-    :return: Data array with smoothed borders.
+    :return: Data array with smoothed borders, and the height at the border.
     """
+
+    # Get all the values at the border of the array
+    array = aster_array.to_numpy()
+    borders = np.concatenate((array[0, :], array[:, 0], array[-1, :], array[:, -1]))
+    bordermin = borders.min()
 
     # Smooth the borders
 
     if ns < 2:
         print("No smoothing is applied")
-        return aster_array
+        return aster_array, bordermin
 
     aster_array = aster_array.copy()
 
@@ -69,10 +76,6 @@ def smooth_borders(aster_array: xr.DataArray, ns: int) -> xr.DataArray:
 
     # Modifying the array will modify aster_array
     array = aster_array.to_numpy()
-
-    # Get all the values at the border of the array
-    borders = np.concatenate((array[0, :], array[:, 0], array[-1, :], array[:, -1]))
-    bordermin = borders.min()
 
     minref = bordermin - (bordermin - vmin) / (ns - 0.5) * (ns - 2)
 
