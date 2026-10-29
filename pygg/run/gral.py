@@ -426,17 +426,16 @@ def prepare_runscripts(
                 job.write(header)
         else:
             job_file = dir_simu / "run_gral.sh"
-            log_file = dir_simu / f"local.gral.log"
             with open(job_file, "w") as job:
                 header = "#!/bin/bash\n"
                 header += f'cd "{dir_simu.as_posix()}"\n'
                 header += f"echo {os.cpu_count()} > Max_Proc.txt\n\n"
                 # Use the original dll (not the symlink), as dotnet needs the
-                # GRAL.runtimeconfig.json file located next to it
+                # GRAL.runtimeconfig.json file located next to it.
+                # The output is not redirected to a file, as the models need a console
                 header += (
                     f'"{Path(dotnet_exe).as_posix()}"'
-                    f' "{files.dll.resolve().as_posix()}"'
-                    f" > {log_file.name} 2>&1\n"
+                    f' "{files.dll.resolve().as_posix()}"\n'
                 )
                 job.write(header)
 
