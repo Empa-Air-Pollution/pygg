@@ -1,4 +1,4 @@
-"""Prepare gral for running on daint.
+"""Prepare gral runs (slurm, e.g. on daint, or locally).
 
 GRAL simulations are done in subfolders.
 A subfolder contains simulations for few consecutive weather situations.
@@ -25,7 +25,7 @@ from pygg.inputs.in_gral import write_indat_file, GralSimulationParameters
 from pygg.grids import GralGrid
 from pygg.inputs.meteo import N_HEADERS_METEOPGT, read_meteopgt
 from pygg.run.utils import (
-    DaintParameters,
+    SlurmParameters,
     RunFiles,
     run_sim,
     define_ranges_of_weather_situations,
@@ -202,14 +202,14 @@ def missing_gral_runs(
     return [i for i in range(1, number_of_situations + 1) if i not in runned_runs]
 
 
-def prepare_daint_runscripts(
+def prepare_runscripts(
     dotnet_exe: PathLike,
     run_dir: PathLike,
     grid: GralGrid,
     parameters: GralSimulationParameters,
     gramm_files: GrammRunFiles,
     gral_files: GralRunFiles,
-    daint_parameters: DaintParameters,
+    slurm_parameters: SlurmParameters | None = None,
     weather_situations: list[int] | None = None,
     overwrite: bool = False,
     start_jobs: bool = False,
@@ -221,6 +221,8 @@ def prepare_daint_runscripts(
     :arg dir_simu: The directory where the simulations will be run.
     :arg weather_situations: The number of the weather situations to start.
         If sepcif
+    :arg slurm_parameters: The parameters for the slurm jobs, when running e.g. on daint.
+        If None, the simulations are run locally with bash.
     """
 
     run_dir = Path(run_dir)
@@ -390,41 +392,55 @@ def prepare_daint_runscripts(
                         day = int(np.ceil((i + 1) / 24))
                         f.write(f"{day:02}.01\t{i}\t{line_end}\n")
 
-        job_file = dir_simu / "run_gral.slurm"
-        log_file = dir_simu / f"slurm.gral.log"
+        if slurm_parameters is not None:
+            job_file = dir_simu / "run_gral.slurm"
+            log_file = dir_simu / f"slurm.gral.log"
 
-        with open(job_file, "w") as job:
-            header = "#!/bin/bash -l \n"
-            header += f"#SBATCH --account={daint_parameters.account}\n"
-            header += f"#SBATCH --job-name={dir_simu.stem} \n"
-            header += f"#SBATCH --time={daint_parameters.runtime} \n"
-            header += "#SBATCH --nodes=1\n"
-            header += "#SBATCH --ntasks-per-core=1\n"  # This is not the same as GRAMM
-            header += "#SBATCH --ntasks-per-node=1\n"
-            header += "#SBATCH --cpus-per-task=72\n"
-            header += f"#SBATCH --partition={daint_parameters.partition} \n"
-            header += "#SBATCH --constraint=mc\n"
-            header += f"#SBATCH --chdir={str(dir_simu)}\n"
-            header += f"#SBATCH --output={log_file}\n"
-            if daint_parameters.mem is not None:
-                header += f"#SBATCH --mem={daint_parameters.mem}\n"
-            if daint_parameters.email is not None:
-                header += f"#SBATCH --mail-user={daint_parameters.email}\n"
-                header += "#SBATCH --mail-type=ALL\n"
+            with open(job_file, "w") as job:
+                header = "#!/bin/bash -l \n"
+                header += f"#SBATCH --account={slurm_parameters.account}\n"
+                header += f"#SBATCH --job-name={dir_simu.stem} \n"
+                header += f"#SBATCH --time={slurm_parameters.runtime} \n"
+                header += "#SBATCH --nodes=1\n"
+                header += "#SBATCH --ntasks-per-core=1\n"  # This is not the same as GRAMM
+                header += "#SBATCH --ntasks-per-node=1\n"
+                header += "#SBATCH --cpus-per-task=72\n"
+                header += f"#SBATCH --partition={slurm_parameters.partition} \n"
+                header += "#SBATCH --constraint=mc\n"
+                header += f"#SBATCH --chdir={str(dir_simu)}\n"
+                header += f"#SBATCH --output={log_file}\n"
+                if slurm_parameters.mem is not None:
+                    header += f"#SBATCH --mem={slurm_parameters.mem}\n"
+                if slurm_parameters.email is not None:
+                    header += f"#SBATCH --mail-user={slurm_parameters.email}\n"
+                    header += "#SBATCH --mail-type=ALL\n"
 
-            header += "\n"
+                header += "\n"
 
-            header += "export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK\n"
-            # Here it was before hardcoded to 72 (before the pygg package)
-            header += "echo $SLURM_CPUS_PER_TASK >> Max_Proc.txt\n\n"
+                header += "export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK\n"
+                # Here it was before hardcoded to 72 (before the pygg package)
+                header += "echo $SLURM_CPUS_PER_TASK >> Max_Proc.txt\n\n"
 
-            header += f"srun {str(dotnet_exe)} {files.dll.name}\n"
+                header += f"srun {str(dotnet_exe)} {files.dll.name}\n"
 
-            job.write(header)
+                job.write(header)
+        else:
+            job_file = dir_simu / "run_gral.sh"
+            with open(job_file, "w") as job:
+                header = "#!/bin/bash\n"
+                header += f'cd "{dir_simu.as_posix()}"\n'
+                header += f"echo {os.cpu_count()} > Max_Proc.txt\n\n"
+                # Use the original dll (not the symlink), as dotnet needs the
+                # GRAL.runtimeconfig.json file located next to it.
+                # The output is not redirected to a file, as the models need a console
+                header += (
+                    f'"{Path(dotnet_exe).as_posix()}"'
+                    f' "{files.dll.resolve().as_posix()}"\n'
+                )
+                job.write(header)
 
         if start_jobs:
-            # Launch the job on daint
-            run_sim(job_file, False)
+            run_sim(job_file, False, slurm=slurm_parameters is not None)
 
     return dir_simus
 

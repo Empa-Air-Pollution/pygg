@@ -20,7 +20,7 @@ from pygg.inputs.vegetation import load_raster, write_vegetation_dat_file
 import pygg.run.gramm
 import pygg.run.gral
 
-from pygg.run.utils import DaintParameters, RunFiles
+from pygg.run.utils import SlurmParameters, RunFiles
 
 
 from pygg.run.gramm import GrammRunFiles
@@ -118,8 +118,10 @@ def main():
 
     gral_runfiles = GralRunFiles(run_dir=gral_run_dir, **gral_kwargs)
 
-    # Daint config
-    daint_params = DaintParameters(**config["daint"])
+    # Slurm config ("daint" kept for older config files)
+    # If not given, the simulations are run locally with bash
+    slurm_config = config.get("slurm", config.get("daint"))
+    slurm_params = SlurmParameters(**slurm_config) if slurm_config else None
 
     # Prepare the grids files
     gramm_grid, gral_grid = prepare_grids(
@@ -235,9 +237,9 @@ def main():
         if "run" in config and "max_jobs" in config["run"]
         else 20
     )
-    dirs_simu_gramm = pygg.run.gramm.prepare_daint_runscripts(
+    dirs_simu_gramm = pygg.run.gramm.prepare_runscripts(
         dotnet_exe=config["dotnet_exe"],
-        daint_parameters=daint_params,
+        slurm_parameters=slurm_params,
         gramm_run_files=gramm_runfiles,
         weather_situations=weather_situations,
         overwrite="gramm_dir_simu" in config["force_recreate"],
@@ -368,12 +370,12 @@ def main():
     logger.debug(f"{start_gral=}")
 
     # Find all the folders
-    dirs_simu_gral = pygg.run.gral.prepare_daint_runscripts(
+    dirs_simu_gral = pygg.run.gral.prepare_runscripts(
         dotnet_exe=config["dotnet_exe"],
         grid=gral_grid,
         weather_situations=weather_situations,
         run_dir=gral_run_dir,
-        daint_parameters=daint_params,
+        slurm_parameters=slurm_params,
         parameters=gral_parameters,
         gramm_files=gramm_runfiles,
         gral_files=gral_runfiles,

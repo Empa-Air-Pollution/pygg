@@ -13,8 +13,9 @@ dotnet_exe: /capstor/store/cscs/empa/em00/apps/dotnet/8.0.14
 gramm_dll: /scratch/snx3000/lconstan/gramm/linux-x64/GRAMM.dll 
 gral_dll: /scratch/snx3000/lconstan/gral/GRAL.dll
 
-# parameters for running on daint
-daint:
+# parameters for running slurm jobs (e.g. on daint)
+# Without this section, the jobs run locally with bash
+slurm:
   account: em05
   runtime: "10:00:00"
   #runtime: "00:30:00"
