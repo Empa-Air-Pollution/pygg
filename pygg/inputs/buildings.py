@@ -144,6 +144,9 @@ def prepare_raster_buildings(
         dst,
         src_crs=src.crs,
         src_transform=src.transform,
+        # No data in the raster means no building
+        src_nodata=src.nodata,
+        dst_nodata=np.nan,
         dst_crs=grid.crs,
         dst_transform=grid.get_transform(),
         dst_resolution=(grid.dy, grid.dx),
