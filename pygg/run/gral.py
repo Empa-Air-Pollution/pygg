@@ -1,4 +1,4 @@
-"""Prepare gral for running on daint.
+"""Prepare gral runs (slurm, e.g. on daint, or locally).
 
 GRAL simulations are done in subfolders.
 A subfolder contains simulations for few consecutive weather situations.
@@ -25,7 +25,7 @@ from pygg.inputs.in_gral import write_indat_file, GralSimulationParameters
 from pygg.grids import GralGrid
 from pygg.inputs.meteo import N_HEADERS_METEOPGT, read_meteopgt
 from pygg.run.utils import (
-    DaintParameters,
+    SlurmParameters,
     RunFiles,
     run_sim,
     define_ranges_of_weather_situations,
@@ -209,7 +209,7 @@ def prepare_runscripts(
     parameters: GralSimulationParameters,
     gramm_files: GrammRunFiles,
     gral_files: GralRunFiles,
-    slurm_parameters: DaintParameters | None = None,
+    slurm_parameters: SlurmParameters | None = None,
     weather_situations: list[int] | None = None,
     overwrite: bool = False,
     start_jobs: bool = False,

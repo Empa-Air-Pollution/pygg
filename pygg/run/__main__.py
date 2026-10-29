@@ -20,7 +20,7 @@ from pygg.inputs.vegetation import load_raster, write_vegetation_dat_file
 import pygg.run.gramm
 import pygg.run.gral
 
-from pygg.run.utils import DaintParameters, RunFiles
+from pygg.run.utils import SlurmParameters, RunFiles
 
 
 from pygg.run.gramm import GrammRunFiles
@@ -121,7 +121,7 @@ def main():
     # Slurm config ("daint" kept for older config files)
     # If not given, the simulations are run locally with bash
     slurm_config = config.get("slurm", config.get("daint"))
-    slurm_params = DaintParameters(**slurm_config) if slurm_config else None
+    slurm_params = SlurmParameters(**slurm_config) if slurm_config else None
 
     # Prepare the grids files
     gramm_grid, gral_grid = prepare_grids(

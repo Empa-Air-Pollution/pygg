@@ -23,7 +23,7 @@ from pygg.inputs.grammin import write_grammindat_file
 from pygg.inputs.iin import write_iindat_file
 from pygg.inputs.meteo import read_meteopgt
 from pygg.run.utils import (
-    DaintParameters,
+    SlurmParameters,
     RunFiles,
     run_sim,
     distribute_ranges,
@@ -165,7 +165,7 @@ def prepare_runscripts(
     dotnet_exe: PathLike,
     gramm_run_files: GrammRunFiles,
     weather_situations: list[int] | None,
-    slurm_parameters: DaintParameters | None = None,
+    slurm_parameters: SlurmParameters | None = None,
     overwrite: bool = False,
     start_jobs: bool = False,
     max_jobs: int = 20,

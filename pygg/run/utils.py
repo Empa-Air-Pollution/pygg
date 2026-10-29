@@ -15,7 +15,7 @@ logger = logging.getLogger("pygg.run.utils")
 
 
 @dataclass
-class DaintParameters:
+class SlurmParameters:
     """Parameters for the slurm jobs (e.g. on daint).
 
     These are specified in the config['slurm'] (or config['daint'] for older configs).
