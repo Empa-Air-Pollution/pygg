@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import logging
 import os
+import shutil
 import subprocess
+import sys
 
 from dataclasses import dataclass, field
 from os import PathLike
@@ -173,6 +175,43 @@ def model_jobs_in_queue(model: Model) -> list[int]:
 
 
 
+def find_bash() -> str:
+    """Return the path to a bash executable.
+
+    On Windows, Git Bash is preferred over the WSL ``bash.exe`` in System32,
+    as the job scripts use Windows paths (``C:/...``) that WSL cannot resolve.
+    Git Bash is often not on PATH (e.g. in a plain or admin PowerShell).
+    """
+    if sys.platform != "win32":
+        bash = shutil.which("bash")
+        if bash is None:
+            raise FileNotFoundError("Could not find 'bash' on PATH.")
+        return bash
+
+    candidates = []
+    git = shutil.which("git")
+    if git is not None:
+        # .../Git/cmd/git.exe -> .../Git/bin/bash.exe
+        candidates.append(Path(git).resolve().parent.parent / "bin" / "bash.exe")
+    for env_var in ("ProgramFiles", "ProgramW6432", "ProgramFiles(x86)", "LOCALAPPDATA"):
+        base = os.environ.get(env_var)
+        if base:
+            candidates.append(Path(base) / "Git" / "bin" / "bash.exe")
+            candidates.append(Path(base) / "Programs" / "Git" / "bin" / "bash.exe")
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate)
+
+    bash = shutil.which("bash")
+    if bash is not None and "system32" not in bash.lower():
+        return bash
+
+    raise FileNotFoundError(
+        "Could not find Git Bash (bash.exe). Install Git for Windows or add its"
+        " 'bin' folder to PATH."
+    )
+
+
 def run_sim(job_file: Path, wait: bool = True, slurm: bool = True):
     """Run a simulation using sbatch, or locally using bash if slurm is False."""
 
@@ -182,7 +221,7 @@ def run_sim(job_file: Path, wait: bool = True, slurm: bool = True):
         os.system(f"sbatch {'--wait' if wait else ''} {job_file}")
     else:
         process = subprocess.Popen(
-            ["bash", job_file.name],
+            [find_bash(), job_file.name],
             cwd=job_file.parent,
             stdin=subprocess.DEVNULL,
         )
